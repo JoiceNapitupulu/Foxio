@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/dio_client.dart';
+import '../../domain/entities/todo_entity.dart';
 import '../models/todo_model.dart';
 
 class TodoRemoteDataSource {
@@ -31,6 +32,8 @@ class TodoRemoteDataSource {
     required String id,
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   }) async {
     try {
@@ -40,6 +43,8 @@ class TodoRemoteDataSource {
           'id': id,
           'title': title.trim(),
           'description': description?.trim(),
+          'category': category,
+          'priority': priority.apiValue,
           'deadline': deadline?.toUtc().toIso8601String(),
         },
       );
@@ -56,6 +61,8 @@ class TodoRemoteDataSource {
     required String id,
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   }) async {
     try {
@@ -64,6 +71,8 @@ class TodoRemoteDataSource {
         data: {
           'title': title.trim(),
           'description': description?.trim(),
+          'category': category,
+          'priority': priority.apiValue,
           'deadline': deadline?.toUtc().toIso8601String(),
         },
       );

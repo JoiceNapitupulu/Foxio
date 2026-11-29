@@ -41,6 +41,8 @@ public class SyncController : BaseApiController
                         UserId = userId,
                         Title = clientTodo.Title,
                         Description = clientTodo.Description,
+                        Category = string.IsNullOrWhiteSpace(clientTodo.Category) ? "Umum" : clientTodo.Category.Trim(),
+                        Priority = string.IsNullOrWhiteSpace(clientTodo.Priority) ? "Medium" : clientTodo.Priority.Trim(),
                         IsCompleted = clientTodo.IsCompleted,
                         Deadline = clientTodo.Deadline,
                         CreatedAt = clientTodo.CreatedAt,
@@ -56,6 +58,14 @@ public class SyncController : BaseApiController
                     {
                         existing.Title = clientTodo.Title;
                         existing.Description = clientTodo.Description;
+                        if (!string.IsNullOrWhiteSpace(clientTodo.Category))
+                        {
+                            existing.Category = clientTodo.Category.Trim();
+                        }
+                        if (!string.IsNullOrWhiteSpace(clientTodo.Priority))
+                        {
+                            existing.Priority = clientTodo.Priority.Trim();
+                        }
                         existing.IsCompleted = clientTodo.IsCompleted;
                         existing.Deadline = clientTodo.Deadline;
                         existing.IsDeleted = clientTodo.IsDeleted;
@@ -144,7 +154,9 @@ public class SyncController : BaseApiController
                 t.Deadline,
                 t.CreatedAt,
                 t.UpdatedAt,
-                t.IsDeleted
+                t.IsDeleted,
+                t.Category,
+                t.Priority
             ))
             .ToListAsync();
 

@@ -6,13 +6,17 @@ public record CreateTodoRequestDto(
     Guid? Id,
     [Required][MaxLength(200)] string Title,
     [MaxLength(1000)] string? Description,
-    DateTime? Deadline
+    DateTime? Deadline,
+    string? Category = null,
+    string? Priority = null
 );
 
 public record UpdateTodoRequestDto(
     [Required][MaxLength(200)] string Title,
     [MaxLength(1000)] string? Description,
-    DateTime? Deadline
+    DateTime? Deadline,
+    string? Category = null,
+    string? Priority = null
 );
 
 public record CompleteTodoRequestDto(
@@ -27,7 +31,9 @@ public record TodoResponseDto(
     bool PointsAwarded,
     DateTime? Deadline,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    string Category = "Umum",
+    string Priority = "Medium"
 );
 
 public record CompleteTodoResponseDto(

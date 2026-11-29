@@ -8,7 +8,9 @@ public record TodoSyncItem(
     DateTime? Deadline,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
-    bool IsDeleted
+    bool IsDeleted,
+    string? Category = null,
+    string? Priority = null
 );
 
 public record HabitSyncItem(

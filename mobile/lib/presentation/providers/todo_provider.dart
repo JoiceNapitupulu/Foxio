@@ -15,6 +15,8 @@ enum MascotMood { idle, excited, levelUp, sleepy }
 class TodoState {
   final List<TodoEntity> todos;
   final TodoFilter filter;
+  final String? selectedCategory;
+  final String searchQuery;
   final bool isLoading;
   final MascotMood mascotMood;
   final String? rewardBannerText;
@@ -23,6 +25,8 @@ class TodoState {
   const TodoState({
     this.todos = const [],
     this.filter = TodoFilter.all,
+    this.selectedCategory,
+    this.searchQuery = '',
     this.isLoading = false,
     this.mascotMood = MascotMood.idle,
     this.rewardBannerText,
@@ -30,14 +34,33 @@ class TodoState {
   });
 
   List<TodoEntity> get filteredTodos {
+    Iterable<TodoEntity> result = todos;
     switch (filter) {
       case TodoFilter.active:
-        return todos.where((t) => !t.isCompleted).toList();
+        result = result.where((t) => !t.isCompleted);
       case TodoFilter.completed:
-        return todos.where((t) => t.isCompleted).toList();
+        result = result.where((t) => t.isCompleted);
       case TodoFilter.all:
-        return todos;
+        break;
     }
+
+    if (selectedCategory != null && selectedCategory!.isNotEmpty) {
+      result = result.where(
+        (t) => t.category.toLowerCase() == selectedCategory!.toLowerCase(),
+      );
+    }
+
+    final q = searchQuery.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      result = result.where((t) {
+        final inTitle = t.title.toLowerCase().contains(q);
+        final inDesc = t.description?.toLowerCase().contains(q) ?? false;
+        final inCat = t.category.toLowerCase().contains(q);
+        return inTitle || inDesc || inCat;
+      });
+    }
+
+    return result.toList();
   }
 
   int get totalCount => todos.length;
@@ -51,6 +74,9 @@ class TodoState {
   TodoState copyWith({
     List<TodoEntity>? todos,
     TodoFilter? filter,
+    String? selectedCategory,
+    bool clearCategory = false,
+    String? searchQuery,
     bool? isLoading,
     MascotMood? mascotMood,
     String? rewardBannerText,
@@ -61,6 +87,9 @@ class TodoState {
     return TodoState(
       todos: todos ?? this.todos,
       filter: filter ?? this.filter,
+      selectedCategory:
+          clearCategory ? null : (selectedCategory ?? this.selectedCategory),
+      searchQuery: searchQuery ?? this.searchQuery,
       isLoading: isLoading ?? this.isLoading,
       mascotMood: mascotMood ?? this.mascotMood,
       rewardBannerText: clearRewardBanner
@@ -105,6 +134,8 @@ class TodoNotifier extends Notifier<TodoState> {
       if (a.isCompleted != b.isCompleted) {
         return a.isCompleted ? 1 : -1;
       }
+      final prioCmp = a.priority.sortRank.compareTo(b.priority.sortRank);
+      if (prioCmp != 0) return prioCmp;
       if (a.deadline != null && b.deadline != null) {
         final cmp = a.deadline!.compareTo(b.deadline!);
         if (cmp != 0) return cmp;
@@ -139,6 +170,18 @@ class TodoNotifier extends Notifier<TodoState> {
     state = state.copyWith(filter: filter);
   }
 
+  void setCategory(String? category) {
+    if (category == null || category.trim().isEmpty) {
+      state = state.copyWith(clearCategory: true);
+    } else {
+      state = state.copyWith(selectedCategory: category);
+    }
+  }
+
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
   Future<void> _syncTodoReminder(TodoEntity todo) async {
     final notif = ref.read(notificationServiceProvider);
     final enabled = ref.read(reminderProvider).todoDeadlineReminderEnabled;
@@ -152,6 +195,8 @@ class TodoNotifier extends Notifier<TodoState> {
   Future<bool> addTodo({
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   }) async {
     state = state.copyWith(clearError: true);
@@ -159,6 +204,8 @@ class TodoNotifier extends Notifier<TodoState> {
       final created = await _repo.createTodo(
         title: title,
         description: description,
+        category: category,
+        priority: priority,
         deadline: deadline,
       );
       state = state.copyWith(todos: _sorted([...state.todos, created]));
@@ -174,6 +221,8 @@ class TodoNotifier extends Notifier<TodoState> {
     required String id,
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   }) async {
     state = state.copyWith(clearError: true);
@@ -182,6 +231,8 @@ class TodoNotifier extends Notifier<TodoState> {
         id: id,
         title: title,
         description: description,
+        category: category,
+        priority: priority,
         deadline: deadline,
       );
       final updatedList =

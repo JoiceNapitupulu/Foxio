@@ -21,11 +21,13 @@ class TodoLocalDataSource {
       }
     }
 
-    // Match backend sort: incomplete first, nearest deadline asc (nulls last), newest createdAt desc
+    // Match sort: incomplete first, priority desc (High->Medium->Low), nearest deadline asc, newest createdAt desc
     items.sort((a, b) {
       if (a.isCompleted != b.isCompleted) {
         return a.isCompleted ? 1 : -1;
       }
+      final prioCmp = a.priority.sortRank.compareTo(b.priority.sortRank);
+      if (prioCmp != 0) return prioCmp;
       if (a.deadline != null && b.deadline != null) {
         final cmp = a.deadline!.compareTo(b.deadline!);
         if (cmp != 0) return cmp;

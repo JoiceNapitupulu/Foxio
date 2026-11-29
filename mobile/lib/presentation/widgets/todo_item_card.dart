@@ -23,9 +23,16 @@ class TodoItemCard extends StatelessWidget {
         todo.deadline != null &&
         todo.deadline!.isBefore(DateTime.now());
 
-    final bool hasMeta = todo.deadline != null ||
-        (!todo.pointsAwarded && !todo.isCompleted) ||
-        !todo.isSynced;
+    final Color priorityBg = switch (todo.priority) {
+      TodoPriority.high => AppColors.error.withValues(alpha: 0.14),
+      TodoPriority.medium => AppColors.streakLight,
+      TodoPriority.low => AppColors.secondaryLight,
+    };
+    final Color priorityColor = switch (todo.priority) {
+      TodoPriority.high => AppColors.error,
+      TodoPriority.medium => AppColors.streak,
+      TodoPriority.low => AppColors.secondary,
+    };
 
     return Card(
       child: InkWell(
@@ -82,14 +89,77 @@ class TodoItemCard extends StatelessWidget {
                                   ),
                         ),
                       ],
-                      if (hasMeta) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (todo.deadline != null)
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: priorityBg,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.flag_rounded,
+                                  size: 12,
+                                  color: priorityColor,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  todo.priority.label,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceVariant,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.folder_outlined,
+                                  size: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  todo.category,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (todo.deadline != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -162,7 +232,6 @@ class TodoItemCard extends StatelessWidget {
                               ),
                           ],
                         ),
-                      ],
                     ],
                   ),
                 ),

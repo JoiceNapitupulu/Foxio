@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foxio_mobile/data/models/stats_models.dart';
 import 'package:foxio_mobile/domain/entities/habit_entity.dart';
+import 'package:foxio_mobile/domain/entities/todo_entity.dart';
 import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
 import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
+import 'package:foxio_mobile/presentation/widgets/todo_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/user_avatar.dart';
 import 'package:foxio_mobile/presentation/widgets/weekly_activity_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -231,5 +233,36 @@ void main() {
 
     expect(find.text('Ayo Bangkit!'), findsOneWidget);
     expect(find.text('Mini Fox mulai mengantuk...'), findsOneWidget);
+  });
+
+  testWidgets('TodoItemCard displays category and priority chips cleanly',
+      (WidgetTester tester) async {
+    final now = DateTime(2026, 11, 29);
+    final todo = TodoEntity(
+      id: 'todo-1',
+      title: 'Kumpulkan Laporan Basis Data',
+      category: 'Kuliah',
+      priority: TodoPriority.high,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TodoItemCard(
+            todo: todo,
+            onToggleComplete: () {},
+            onTap: () {},
+            onDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Kumpulkan Laporan Basis Data'), findsOneWidget);
+    expect(find.text('Kuliah'), findsOneWidget);
+    expect(find.text('Tinggi'), findsOneWidget);
+    expect(find.text('+10 pts'), findsOneWidget);
   });
 }

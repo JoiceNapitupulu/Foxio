@@ -49,6 +49,8 @@ class TodoRepositoryImpl implements TodoRepository {
   Future<TodoEntity> createTodo({
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   }) async {
     final now = DateTime.now();
@@ -57,11 +59,14 @@ class TodoRepositoryImpl implements TodoRepository {
         (description != null && description.trim().isNotEmpty)
             ? description.trim()
             : null;
+    final cleanCategory = TodoCategories.normalize(category);
 
     final localTodo = TodoModel(
       id: id,
       title: title.trim(),
       description: cleanDesc,
+      category: cleanCategory,
+      priority: priority,
       deadline: deadline,
       isCompleted: false,
       pointsAwarded: false,
@@ -78,6 +83,8 @@ class TodoRepositoryImpl implements TodoRepository {
         id: id,
         title: title,
         description: cleanDesc,
+        category: cleanCategory,
+        priority: priority,
         deadline: deadline,
       );
       final synced = remoteTodo.copyWith(isSynced: true);
@@ -98,6 +105,8 @@ class TodoRepositoryImpl implements TodoRepository {
     required String id,
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   }) async {
     final existing = _local.getById(id);
@@ -106,6 +115,7 @@ class TodoRepositoryImpl implements TodoRepository {
         (description != null && description.trim().isNotEmpty)
             ? description.trim()
             : null;
+    final cleanCategory = TodoCategories.normalize(category);
 
     final localUpdated = (existing ??
             TodoModel(
@@ -118,6 +128,8 @@ class TodoRepositoryImpl implements TodoRepository {
       title: title.trim(),
       description: cleanDesc,
       clearDescription: cleanDesc == null,
+      category: cleanCategory,
+      priority: priority,
       deadline: deadline,
       clearDeadline: deadline == null,
       updatedAt: now,
@@ -131,6 +143,8 @@ class TodoRepositoryImpl implements TodoRepository {
         id: id,
         title: title,
         description: cleanDesc,
+        category: cleanCategory,
+        priority: priority,
         deadline: deadline,
       );
       final synced = remoteTodo.copyWith(isSynced: true);

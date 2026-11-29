@@ -6,6 +6,8 @@ abstract class TodoRepository {
   Future<TodoEntity> createTodo({
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   });
 
@@ -13,6 +15,8 @@ abstract class TodoRepository {
     required String id,
     required String title,
     String? description,
+    String category = 'Umum',
+    TodoPriority priority = TodoPriority.medium,
     DateTime? deadline,
   });
 

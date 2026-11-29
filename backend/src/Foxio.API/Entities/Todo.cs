@@ -16,6 +16,14 @@ public class Todo
     [MaxLength(1000)]
     public string? Description { get; set; }
 
+    [Required]
+    [MaxLength(40)]
+    public string Category { get; set; } = "Umum";
+
+    [Required]
+    [MaxLength(16)]
+    public string Priority { get; set; } = "Medium";
+
     public bool IsCompleted { get; set; } = false;
     public bool PointsAwarded { get; set; } = false;
     public DateTime? Deadline { get; set; }

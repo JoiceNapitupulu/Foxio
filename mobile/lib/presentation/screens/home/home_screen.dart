@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../domain/entities/todo_entity.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/habit_provider.dart';
 import '../../providers/sync_provider.dart';
@@ -23,6 +24,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedSection = 0; // 0 = Tasks, 1 = Habits
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   String _emptyTitleFor(TodoFilter filter) {
     switch (filter) {
@@ -356,6 +364,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         const SizedBox(height: 12),
 
+        // Cozy Search Bar
+        TextField(
+          controller: _searchController,
+          onChanged: todoNotifier.setSearchQuery,
+          decoration: InputDecoration(
+            hintText: 'Cari tugas atau kategori...',
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.textMuted,
+              size: 20,
+            ),
+            suffixIcon: todoState.searchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Hapus pencarian',
+                    onPressed: () {
+                      _searchController.clear();
+                      todoNotifier.setSearchQuery('');
+                    },
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                      size: 18,
+                    ),
+                  )
+                : null,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
         // Filter Chips Row (Semua / Belum Selesai / Selesai)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -383,6 +425,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
 
+        const SizedBox(height: 10),
+
+        // Category Filter Row (Semua Kategori / Kuliah / Organisasi / Pribadi / Umum)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _FilterChipButton(
+                label: 'Semua Kategori',
+                selected: todoState.selectedCategory == null,
+                onTap: () => todoNotifier.setCategory(null),
+              ),
+              for (final cat in TodoCategories.all) ...[
+                const SizedBox(width: 8),
+                _FilterChipButton(
+                  label: cat,
+                  selected: todoState.selectedCategory == cat,
+                  onTap: () => todoNotifier.setCategory(cat),
+                ),
+              ],
+            ],
+          ),
+        ),
+
         const SizedBox(height: 14),
 
         if (todoState.errorMessage != null) ...[
@@ -402,8 +468,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           )
         else if (filtered.isEmpty)
           _EmptyStateCard(
-            title: _emptyTitleFor(todoState.filter),
-            subtitle: _emptySubtitleFor(todoState.filter),
+            title: (todoState.searchQuery.trim().isNotEmpty ||
+                    todoState.selectedCategory != null)
+                ? 'Tidak ada task yang cocok'
+                : _emptyTitleFor(todoState.filter),
+            subtitle: (todoState.searchQuery.trim().isNotEmpty ||
+                    todoState.selectedCategory != null)
+                ? 'Coba ubah kata kunci pencarian atau filter kategori.'
+                : _emptySubtitleFor(todoState.filter),
           )
         else
           Column(

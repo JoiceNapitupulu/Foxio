@@ -1,7 +1,81 @@
+enum TodoPriority {
+  low,
+  medium,
+  high;
+
+  String get apiValue {
+    switch (this) {
+      case TodoPriority.high:
+        return 'High';
+      case TodoPriority.low:
+        return 'Low';
+      case TodoPriority.medium:
+        return 'Medium';
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case TodoPriority.high:
+        return 'Tinggi';
+      case TodoPriority.low:
+        return 'Rendah';
+      case TodoPriority.medium:
+        return 'Sedang';
+    }
+  }
+
+  int get sortRank {
+    switch (this) {
+      case TodoPriority.high:
+        return 0;
+      case TodoPriority.medium:
+        return 1;
+      case TodoPriority.low:
+        return 2;
+    }
+  }
+
+  static TodoPriority fromString(String? raw) {
+    final normalized = raw?.trim().toLowerCase();
+    if (normalized == 'high' || normalized == 'tinggi') {
+      return TodoPriority.high;
+    }
+    if (normalized == 'low' || normalized == 'rendah') {
+      return TodoPriority.low;
+    }
+    return TodoPriority.medium;
+  }
+}
+
+class TodoCategories {
+  TodoCategories._();
+
+  static const List<String> all = [
+    'Kuliah',
+    'Organisasi',
+    'Pribadi',
+    'Umum',
+  ];
+
+  static String normalize(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return 'Umum';
+    final trimmed = raw.trim();
+    for (final cat in all) {
+      if (cat.toLowerCase() == trimmed.toLowerCase()) {
+        return cat;
+      }
+    }
+    return trimmed.length > 40 ? trimmed.substring(0, 40) : trimmed;
+  }
+}
+
 class TodoEntity {
   final String id;
   final String title;
   final String? description;
+  final String category;
+  final TodoPriority priority;
   final bool isCompleted;
   final bool pointsAwarded;
   final DateTime? deadline;
@@ -14,6 +88,8 @@ class TodoEntity {
     required this.id,
     required this.title,
     this.description,
+    this.category = 'Umum',
+    this.priority = TodoPriority.medium,
     this.isCompleted = false,
     this.pointsAwarded = false,
     this.deadline,
@@ -28,6 +104,8 @@ class TodoEntity {
     String? title,
     String? description,
     bool clearDescription = false,
+    String? category,
+    TodoPriority? priority,
     bool? isCompleted,
     bool? pointsAwarded,
     DateTime? deadline,
@@ -42,6 +120,8 @@ class TodoEntity {
       title: title ?? this.title,
       description:
           clearDescription ? null : (description ?? this.description),
+      category: category ?? this.category,
+      priority: priority ?? this.priority,
       isCompleted: isCompleted ?? this.isCompleted,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
       deadline: clearDeadline ? null : (deadline ?? this.deadline),

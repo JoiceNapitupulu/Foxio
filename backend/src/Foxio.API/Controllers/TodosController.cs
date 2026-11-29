@@ -21,6 +21,20 @@ public class TodosController : BaseApiController
         _gamification = gamification;
     }
 
+    private static string NormalizeCategory(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "Umum";
+        var trimmed = raw.Trim();
+        return trimmed.Length > 40 ? trimmed.Substring(0, 40) : trimmed;
+    }
+
+    private static string NormalizePriority(string? raw)
+    {
+        if (string.Equals(raw?.Trim(), "High", StringComparison.OrdinalIgnoreCase)) return "High";
+        if (string.Equals(raw?.Trim(), "Low", StringComparison.OrdinalIgnoreCase)) return "Low";
+        return "Medium";
+    }
+
     private static TodoResponseDto MapToDto(Todo t) => new(
         t.Id,
         t.Title,
@@ -29,13 +43,18 @@ public class TodosController : BaseApiController
         t.PointsAwarded,
         t.Deadline,
         t.CreatedAt,
-        t.UpdatedAt
+        t.UpdatedAt,
+        t.Category,
+        t.Priority
     );
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TodoResponseDto>>> GetTodos(
         [FromQuery] bool? isCompleted = null,
-        [FromQuery] DateOnly? deadlineDate = null)
+        [FromQuery] DateOnly? deadlineDate = null,
+        [FromQuery] string? category = null,
+        [FromQuery] string? priority = null,
+        [FromQuery] string? search = null)
     {
         var userId = GetUserId();
 
@@ -55,6 +74,27 @@ public class TodosController : BaseApiController
             query = query.Where(t => t.Deadline != null && t.Deadline >= startUtc && t.Deadline < endUtc);
         }
 
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            var cat = category.Trim();
+            query = query.Where(t => t.Category == cat);
+        }
+
+        if (!string.IsNullOrWhiteSpace(priority))
+        {
+            var prio = NormalizePriority(priority);
+            query = query.Where(t => t.Priority == prio);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var q = search.Trim().ToLower();
+            query = query.Where(t =>
+                t.Title.ToLower().Contains(q) ||
+                (t.Description != null && t.Description.ToLower().Contains(q)) ||
+                t.Category.ToLower().Contains(q));
+        }
+
         var todos = await query
             .OrderBy(t => t.IsCompleted)
             .ThenBy(t => t.Deadline == null)
@@ -68,7 +108,9 @@ public class TodosController : BaseApiController
                 t.PointsAwarded,
                 t.Deadline,
                 t.CreatedAt,
-                t.UpdatedAt
+                t.UpdatedAt,
+                t.Category,
+                t.Priority
             ))
             .ToListAsync();
 
@@ -107,6 +149,8 @@ public class TodosController : BaseApiController
             UserId = userId,
             Title = request.Title.Trim(),
             Description = request.Description?.Trim(),
+            Category = NormalizeCategory(request.Category),
+            Priority = NormalizePriority(request.Priority),
             Deadline = request.Deadline,
             IsCompleted = false,
             PointsAwarded = false,
@@ -135,6 +179,8 @@ public class TodosController : BaseApiController
 
         todo.Title = request.Title.Trim();
         todo.Description = request.Description?.Trim();
+        todo.Category = NormalizeCategory(request.Category);
+        todo.Priority = NormalizePriority(request.Priority);
         todo.Deadline = request.Deadline;
         todo.UpdatedAt = DateTime.UtcNow;
 

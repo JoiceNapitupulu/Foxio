@@ -35,6 +35,8 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
+  late String _category;
+  late TodoPriority _priority;
   DateTime? _deadline;
   bool _isSaving = false;
 
@@ -47,6 +49,8 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
         TextEditingController(text: widget.existingTodo?.title ?? '');
     _descController =
         TextEditingController(text: widget.existingTodo?.description ?? '');
+    _category = TodoCategories.normalize(widget.existingTodo?.category);
+    _priority = widget.existingTodo?.priority ?? TodoPriority.medium;
     _deadline = widget.existingTodo?.deadline;
   }
 
@@ -114,12 +118,16 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
         id: widget.existingTodo!.id,
         title: _titleController.text,
         description: _descController.text,
+        category: _category,
+        priority: _priority,
         deadline: _deadline,
       );
     } else {
       ok = await notifier.addTodo(
         title: _titleController.text,
         description: _descController.text,
+        category: _category,
+        priority: _priority,
         deadline: _deadline,
       );
     }
@@ -215,6 +223,139 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+
+              // Category Chips
+              Text(
+                'Kategori',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: TodoCategories.all.map((cat) {
+                  final selected = _category == cat;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _category = cat),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primaryLight
+                            : AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.border,
+                          width: selected ? 1.4 : 1,
+                        ),
+                      ),
+                      child: Text(
+                        cat,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: selected
+                                  ? AppColors.primaryDark
+                                  : AppColors.textSecondary,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              fontSize: 12.5,
+                            ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+
+              // Priority Pills (Rendah / Sedang / Tinggi)
+              Text(
+                'Prioritas',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: TodoPriority.values.map((prio) {
+                  final selected = _priority == prio;
+                  final Color accent = switch (prio) {
+                    TodoPriority.high => AppColors.error,
+                    TodoPriority.medium => AppColors.streak,
+                    TodoPriority.low => AppColors.secondary,
+                  };
+                  final Color tint = switch (prio) {
+                    TodoPriority.high =>
+                      AppColors.error.withValues(alpha: 0.14),
+                    TodoPriority.medium => AppColors.streakLight,
+                    TodoPriority.low => AppColors.secondaryLight,
+                  };
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: prio == TodoPriority.high ? 0 : 8,
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => setState(() => _priority = prio),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 140),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: selected ? tint : AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: selected ? accent : AppColors.border,
+                              width: selected ? 1.4 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.flag_rounded,
+                                size: 15,
+                                color: selected
+                                    ? accent
+                                    : AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                prio.label,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: selected
+                                          ? AppColors.textPrimary
+                                          : AppColors.textSecondary,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      fontSize: 12.5,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 16),
 
