@@ -84,6 +84,49 @@ class TodoLocalDataSource {
       await _box.deleteAll(keysToDelete);
     }
   }
+
+  List<TodoModel> getUnsyncedTodos() {
+    final items = <TodoModel>[];
+    for (final raw in _box.values) {
+      if (raw is Map) {
+        final todo = TodoModel.fromJson(Map<String, dynamic>.from(raw));
+        if (!todo.isSynced) {
+          items.add(todo);
+        }
+      }
+    }
+    return items;
+  }
+
+  Future<void> applySyncResult({
+    required List<String> pushedIds,
+    required List<TodoModel> serverTodos,
+  }) async {
+    for (final id in pushedIds) {
+      final local = getById(id);
+      if (local != null) {
+        if (local.isDeleted) {
+          await _box.delete(id);
+        } else {
+          await _box.put(id, local.copyWith(isSynced: true).toJson());
+        }
+      }
+    }
+
+    for (final remote in serverTodos) {
+      if (remote.isDeleted) {
+        await _box.delete(remote.id);
+        continue;
+      }
+      final local = getById(remote.id);
+      if (local != null &&
+          !local.isSynced &&
+          local.updatedAt.isAfter(remote.updatedAt)) {
+        continue;
+      }
+      await _box.put(remote.id, remote.copyWith(isSynced: true).toJson());
+    }
+  }
 }
 
 final todoLocalDataSourceProvider = Provider<TodoLocalDataSource>((ref) {

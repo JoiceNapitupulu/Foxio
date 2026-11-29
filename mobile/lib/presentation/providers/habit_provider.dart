@@ -110,6 +110,10 @@ class HabitNotifier extends Notifier<HabitState> {
     }
   }
 
+  void refreshFromLocal(List<HabitEntity> localHabits) {
+    state = state.copyWith(habits: _sorted(localHabits));
+  }
+
   Future<bool> addHabit({
     required String title,
     required HabitFrequency frequency,

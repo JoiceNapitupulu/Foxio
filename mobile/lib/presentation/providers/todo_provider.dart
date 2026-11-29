@@ -129,6 +129,10 @@ class TodoNotifier extends Notifier<TodoState> {
     }
   }
 
+  void refreshFromLocal(List<TodoEntity> localTodos) {
+    state = state.copyWith(todos: _sorted(localTodos));
+  }
+
   void setFilter(TodoFilter filter) {
     state = state.copyWith(filter: filter);
   }

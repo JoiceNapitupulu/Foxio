@@ -5,6 +5,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/habit_provider.dart';
+import '../../providers/sync_provider.dart';
 import '../../providers/todo_provider.dart';
 import '../../widgets/cozy_error_banner.dart';
 import '../../widgets/habit_form_sheet.dart';
@@ -45,6 +46,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _triggerManualSync() async {
+    final ok = await ref.read(syncProvider.notifier).syncNow();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Semua task & habit berhasil tersinkron!'
+              : 'Belum terhubung ke server, perubahan disimpan offline.',
+        ),
+        backgroundColor: ok ? AppColors.secondary : AppColors.textSecondary,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
@@ -52,6 +68,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final todoNotifier = ref.read(todoProvider.notifier);
     final habitState = ref.watch(habitProvider);
     final habitNotifier = ref.read(habitProvider.notifier);
+    final syncState = ref.watch(syncProvider);
+    final int totalUnsynced = todoState.unsyncedCount + habitState.unsyncedCount;
     final todayLabel = DateFormat('EEEE, d MMM yyyy').format(DateTime.now());
     final filtered = todoState.filteredTodos;
 
@@ -124,7 +142,75 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
+                    // Compact Cloud Sync Pill
+                    Tooltip(
+                      message: totalUnsynced > 0
+                          ? '$totalUnsynced perubahan belum tersinkron'
+                          : 'Sinkronkan data',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: syncState.isSyncing ? null : _triggerManualSync,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: totalUnsynced > 0
+                                ? AppColors.info.withValues(alpha: 0.14)
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: totalUnsynced > 0
+                                  ? AppColors.info.withValues(alpha: 0.45)
+                                  : AppColors.border,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              syncState.isSyncing
+                                  ? const SizedBox(
+                                      width: 15,
+                                      height: 15,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          AppColors.info,
+                                        ),
+                                      ),
+                                    )
+                                  : Icon(
+                                      totalUnsynced > 0
+                                          ? Icons.cloud_upload_outlined
+                                          : Icons.sync_rounded,
+                                      size: 16,
+                                      color: totalUnsynced > 0
+                                          ? AppColors.info
+                                          : AppColors.textSecondary,
+                                    ),
+                              if (totalUnsynced > 0) ...[
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$totalUnsynced',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.info,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     // Warm Honey Level & Points Pill
                     Container(
                       padding: const EdgeInsets.symmetric(

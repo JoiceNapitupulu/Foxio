@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foxio_mobile/data/models/stats_models.dart';
 import 'package:foxio_mobile/domain/entities/habit_entity.dart';
 import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
+import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
 import 'package:foxio_mobile/presentation/widgets/user_avatar.dart';
+import 'package:foxio_mobile/presentation/widgets/weekly_activity_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -134,5 +137,63 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Tandai habit Baca buku 15 menit'));
     expect(toggled, isTrue);
+  });
+
+  testWidgets('WeeklyActivityChart renders 7 days and legend cleanly',
+      (WidgetTester tester) async {
+    final days = [
+      const DailyStatModel(
+          date: '2026-11-23', todosCompleted: 2, habitsCompleted: 1),
+      const DailyStatModel(
+          date: '2026-11-24', todosCompleted: 1, habitsCompleted: 2),
+      const DailyStatModel(
+          date: '2026-11-25', todosCompleted: 0, habitsCompleted: 1),
+      const DailyStatModel(
+          date: '2026-11-26', todosCompleted: 3, habitsCompleted: 2),
+      const DailyStatModel(
+          date: '2026-11-27', todosCompleted: 0, habitsCompleted: 0),
+      const DailyStatModel(
+          date: '2026-11-28', todosCompleted: 1, habitsCompleted: 1),
+      const DailyStatModel(
+          date: '2026-11-29', todosCompleted: 2, habitsCompleted: 2),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: WeeklyActivityChart(days: days),
+          ),
+        ),
+      ),
+    );
+
+    for (final label in ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Tasks'), findsOneWidget);
+    expect(find.text('Habits'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+  });
+
+  testWidgets('CalendarScreen renders weekday headers and Hari Ini navigation',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: CalendarScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Calendar'), findsOneWidget);
+    for (final day in ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']) {
+      expect(find.text(day), findsOneWidget);
+    }
+
+    await tester.tap(find.byTooltip('Bulan berikutnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hari Ini'), findsOneWidget);
   });
 }

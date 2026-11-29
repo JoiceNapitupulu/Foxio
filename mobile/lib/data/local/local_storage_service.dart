@@ -9,6 +9,7 @@ class LocalStorageService {
   static const String _tokenKey = 'jwt_token';
   static const String _userKey = 'current_user';
   static const String _lastSyncedAtKey = 'last_synced_at';
+  static const String _habitLogsKey = 'habit_logs_cache';
 
   /// Inisialisasi Hive dan buka semua box utama sebelum runApp().
   static Future<void> init() async {
@@ -21,6 +22,7 @@ class LocalStorageService {
   }
 
   Box get _authBox => Hive.box(authBoxName);
+  Box? get _openAuthBox => Hive.isBoxOpen(authBoxName) ? Hive.box(authBoxName) : null;
   Box get todosBox => Hive.box(todosBoxName);
   Box get habitsBox => Hive.box(habitsBoxName);
 
@@ -84,8 +86,49 @@ class LocalStorageService {
   }
 
   DateTime? getLastSyncedAt() {
-    final raw = _authBox.get(_lastSyncedAtKey) as String?;
+    final raw = _openAuthBox?.get(_lastSyncedAtKey) as String?;
     return raw != null ? DateTime.tryParse(raw) : null;
+  }
+
+  // --- Habit Log History Cache (for Calendar & Stats) ---
+
+  Future<void> saveHabitLogs(List<Map<String, dynamic>> logs) async {
+    await _authBox.put(_habitLogsKey, logs);
+  }
+
+  List<Map<String, dynamic>> getHabitLogs() {
+    final raw = _openAuthBox?.get(_habitLogsKey);
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return [];
+  }
+
+  Future<void> upsertHabitLog({
+    required String habitId,
+    required String dateKey,
+    required bool isCompleted,
+    required DateTime loggedAt,
+  }) async {
+    final logs = getHabitLogs();
+    final entry = <String, dynamic>{
+      'habitId': habitId,
+      'date': dateKey,
+      'isCompleted': isCompleted,
+      'loggedAt': loggedAt.toUtc().toIso8601String(),
+    };
+    final index = logs.indexWhere(
+      (l) => l['habitId'] == habitId && l['date'] == dateKey,
+    );
+    if (index >= 0) {
+      logs[index] = entry;
+    } else {
+      logs.add(entry);
+    }
+    await saveHabitLogs(logs);
   }
 
   // --- Clear on Logout ---

@@ -6,18 +6,25 @@ import '../../core/storage/secure_token_storage.dart';
 import '../../domain/entities/habit_entity.dart';
 import '../../domain/repositories/habit_repository.dart';
 import '../local/habit_local_datasource.dart';
+import '../local/local_storage_service.dart';
 import '../models/habit_model.dart';
 import '../remote/habit_remote_datasource.dart';
 
 class HabitRepositoryImpl implements HabitRepository {
   final HabitRemoteDataSource _remote;
   final HabitLocalDataSource _local;
+  final LocalStorageService _localStorage;
   final SecureTokenStorage _secureStorage;
 
   static const Uuid _uuid = Uuid();
   static const int _habitCompletionPoints = 15;
 
-  HabitRepositoryImpl(this._remote, this._local, this._secureStorage);
+  HabitRepositoryImpl(
+    this._remote,
+    this._local,
+    this._localStorage,
+    this._secureStorage,
+  );
 
   int _calculateLevel(int totalPoints) {
     if (totalPoints <= 100) return 1;
@@ -155,6 +162,12 @@ class HabitRepositoryImpl implements HabitRepository {
         isSynced: true,
       );
       await _local.saveHabit(synced);
+      await _localStorage.upsertHabitLog(
+        habitId: existing.id,
+        dateKey: todayKey,
+        isCompleted: res.isCompleted,
+        loggedAt: now,
+      );
       await _updateCachedUserStats(res.totalPoints, res.level);
       return LogHabitResult(
         habit: synced,
@@ -186,6 +199,12 @@ class HabitRepositoryImpl implements HabitRepository {
       isSynced: false,
     );
     await _local.saveHabit(updated);
+    await _localStorage.upsertHabitLog(
+      habitId: existing.id,
+      dateKey: todayKey,
+      isCompleted: targetCompleted,
+      loggedAt: now,
+    );
 
     final cachedUser = await _secureStorage.getUserJson() ?? <String, dynamic>{};
     final int oldPoints = (cachedUser['totalPoints'] as num?)?.toInt() ?? 0;
@@ -254,6 +273,7 @@ class HabitRepositoryImpl implements HabitRepository {
 final habitRepositoryProvider = Provider<HabitRepository>((ref) {
   final remote = ref.watch(habitRemoteDataSourceProvider);
   final local = ref.watch(habitLocalDataSourceProvider);
+  final localStorage = ref.watch(localStorageServiceProvider);
   final secureStorage = ref.watch(secureTokenStorageProvider);
-  return HabitRepositoryImpl(remote, local, secureStorage);
+  return HabitRepositoryImpl(remote, local, localStorage, secureStorage);
 });
