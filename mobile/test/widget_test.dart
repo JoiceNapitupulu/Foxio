@@ -7,6 +7,7 @@ import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
 import 'package:foxio_mobile/presentation/screens/focus/focus_screen.dart';
+import 'package:foxio_mobile/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
@@ -325,5 +326,30 @@ void main() {
 
     await tester.tap(find.text('Tulis rumusan'));
     expect(toggledSubId, equals('sub-2'));
+  });
+
+  testWidgets('OnboardingScreen navigates through 3 slides cleanly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: OnboardingScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Atur Hari Kuliah Tanpa Stres'), findsOneWidget);
+    expect(find.text('Lewati'), findsOneWidget);
+    expect(find.text('Lanjut'), findsOneWidget);
+
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bangun Streak & Fokus Bareng Mini Fox'), findsOneWidget);
+
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kumpulkan Poin & Naik Level'), findsOneWidget);
+    expect(find.text('Mulai Sekarang'), findsOneWidget);
+    expect(find.text('Daftar'), findsOneWidget);
   });
 }

@@ -12,6 +12,7 @@ class LocalStorageService {
   static const String _habitLogsKey = 'habit_logs_cache';
   static const String _reminderSettingsKey = 'reminder_settings';
   static const String _focusStatsKey = 'focus_daily_stats';
+  static const String _onboardingSeenKey = 'onboarding_seen';
 
   /// Inisialisasi Hive dan buka semua box utama sebelum runApp().
   static Future<void> init() async {
@@ -175,14 +176,30 @@ class LocalStorageService {
     return (sessions: 0, minutes: 0);
   }
 
+  // --- Onboarding ---
+
+  bool hasSeenOnboarding() {
+    return _openAuthBox?.get(_onboardingSeenKey) == true;
+  }
+
+  Future<void> setOnboardingSeen(bool value) async {
+    if (_openAuthBox != null) {
+      await _authBox.put(_onboardingSeenKey, value);
+    }
+  }
+
   // --- Clear on Logout ---
 
   Future<void> clearAll() async {
+    final seen = hasSeenOnboarding();
     await Future.wait([
       _authBox.clear(),
       todosBox.clear(),
       habitsBox.clear(),
     ]);
+    if (seen) {
+      await _authBox.put(_onboardingSeenKey, true);
+    }
   }
 }
 

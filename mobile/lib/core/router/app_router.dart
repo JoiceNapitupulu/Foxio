@@ -2,12 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../presentation/providers/auth_provider.dart';
+import '../../presentation/providers/onboarding_provider.dart';
 import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/register_screen.dart';
 import '../../presentation/screens/calendar/calendar_screen.dart';
 import '../../presentation/screens/focus/focus_screen.dart';
 import '../../presentation/screens/home/home_screen.dart';
 import '../../presentation/screens/home/main_shell_screen.dart';
+import '../../presentation/screens/onboarding/onboarding_screen.dart';
 import '../../presentation/screens/profile/profile_screen.dart';
 import '../../presentation/screens/splash/splash_screen.dart';
 import '../../presentation/screens/stats/stats_screen.dart';
@@ -25,6 +27,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     }
   });
 
+  ref.listen<bool>(onboardingSeenProvider, (previous, next) {
+    if (previous != next) {
+      refreshNotifier.refresh();
+    }
+  });
+
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -32,9 +40,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
       final authStatus = ref.read(authProvider).status;
+      final hasSeenOnboarding = ref.read(onboardingSeenProvider);
       final location = state.matchedLocation;
 
       final isSplash = location == '/splash';
+      final isOnboarding = location == '/onboarding';
       final isAuthRoute = location == '/login' || location == '/register';
 
       if (authStatus == AuthStatus.initial ||
@@ -43,11 +53,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (authStatus == AuthStatus.unauthenticated) {
+        if (!hasSeenOnboarding) {
+          return isOnboarding ? null : '/onboarding';
+        }
         return isAuthRoute ? null : '/login';
       }
 
       if (authStatus == AuthStatus.authenticated) {
-        if (isSplash || isAuthRoute) {
+        if (isSplash || isAuthRoute || isOnboarding) {
           return '/home';
         }
       }
@@ -58,6 +71,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: '/login',
