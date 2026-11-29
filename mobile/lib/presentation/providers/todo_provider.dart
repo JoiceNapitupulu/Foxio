@@ -197,6 +197,7 @@ class TodoNotifier extends Notifier<TodoState> {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   }) async {
     state = state.copyWith(clearError: true);
@@ -206,6 +207,7 @@ class TodoNotifier extends Notifier<TodoState> {
         description: description,
         category: category,
         priority: priority,
+        subTasks: subTasks,
         deadline: deadline,
       );
       state = state.copyWith(todos: _sorted([...state.todos, created]));
@@ -223,6 +225,7 @@ class TodoNotifier extends Notifier<TodoState> {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   }) async {
     state = state.copyWith(clearError: true);
@@ -233,6 +236,7 @@ class TodoNotifier extends Notifier<TodoState> {
         description: description,
         category: category,
         priority: priority,
+        subTasks: subTasks,
         deadline: deadline,
       );
       final updatedList =
@@ -244,6 +248,33 @@ class TodoNotifier extends Notifier<TodoState> {
       state = state.copyWith(errorMessage: DioClient.parseErrorMessage(e));
       return false;
     }
+  }
+
+  Future<void> toggleSubTask(TodoEntity todo, String subTaskId) async {
+    final updatedSubs = todo.subTasks
+        .map(
+          (s) => s.id == subTaskId
+              ? s.copyWith(isCompleted: !s.isCompleted)
+              : s,
+        )
+        .toList();
+
+    final optimistic = todo.copyWith(subTasks: updatedSubs);
+    state = state.copyWith(
+      todos: _sorted(
+        state.todos.map((t) => t.id == todo.id ? optimistic : t).toList(),
+      ),
+    );
+
+    await editTodo(
+      id: todo.id,
+      title: todo.title,
+      description: todo.description,
+      category: todo.category,
+      priority: todo.priority,
+      subTasks: updatedSubs,
+      deadline: todo.deadline,
+    );
   }
 
   Future<void> toggleComplete(TodoEntity todo) async {

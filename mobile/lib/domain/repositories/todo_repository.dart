@@ -8,6 +8,7 @@ abstract class TodoRepository {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   });
 
@@ -17,6 +18,7 @@ abstract class TodoRepository {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   });
 

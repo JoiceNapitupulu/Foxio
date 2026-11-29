@@ -51,6 +51,7 @@ class TodoRepositoryImpl implements TodoRepository {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   }) async {
     final now = DateTime.now();
@@ -67,6 +68,7 @@ class TodoRepositoryImpl implements TodoRepository {
       description: cleanDesc,
       category: cleanCategory,
       priority: priority,
+      subTasks: subTasks,
       deadline: deadline,
       isCompleted: false,
       pointsAwarded: false,
@@ -85,6 +87,7 @@ class TodoRepositoryImpl implements TodoRepository {
         description: cleanDesc,
         category: cleanCategory,
         priority: priority,
+        subTasks: subTasks,
         deadline: deadline,
       );
       final synced = remoteTodo.copyWith(isSynced: true);
@@ -107,6 +110,7 @@ class TodoRepositoryImpl implements TodoRepository {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   }) async {
     final existing = _local.getById(id);
@@ -130,6 +134,7 @@ class TodoRepositoryImpl implements TodoRepository {
       clearDescription: cleanDesc == null,
       category: cleanCategory,
       priority: priority,
+      subTasks: subTasks,
       deadline: deadline,
       clearDeadline: deadline == null,
       updatedAt: now,
@@ -145,6 +150,7 @@ class TodoRepositoryImpl implements TodoRepository {
         description: cleanDesc,
         category: cleanCategory,
         priority: priority,
+        subTasks: subTasks,
         deadline: deadline,
       );
       final synced = remoteTodo.copyWith(isSynced: true);

@@ -43,6 +43,7 @@ public class SyncController : BaseApiController
                         Description = clientTodo.Description,
                         Category = string.IsNullOrWhiteSpace(clientTodo.Category) ? "Umum" : clientTodo.Category.Trim(),
                         Priority = string.IsNullOrWhiteSpace(clientTodo.Priority) ? "Medium" : clientTodo.Priority.Trim(),
+                        SubTasksJson = TodosController.SerializeSubTasks(clientTodo.SubTasks),
                         IsCompleted = clientTodo.IsCompleted,
                         Deadline = clientTodo.Deadline,
                         CreatedAt = clientTodo.CreatedAt,
@@ -65,6 +66,10 @@ public class SyncController : BaseApiController
                         if (!string.IsNullOrWhiteSpace(clientTodo.Priority))
                         {
                             existing.Priority = clientTodo.Priority.Trim();
+                        }
+                        if (clientTodo.SubTasks != null)
+                        {
+                            existing.SubTasksJson = TodosController.SerializeSubTasks(clientTodo.SubTasks);
                         }
                         existing.IsCompleted = clientTodo.IsCompleted;
                         existing.Deadline = clientTodo.Deadline;
@@ -144,8 +149,11 @@ public class SyncController : BaseApiController
         // 4. Pull changes for client since LastSyncedAt
         var lastSync = request.LastSyncedAt ?? DateTime.MinValue;
 
-        var serverTodos = await _context.Todos
+        var serverTodoEntities = await _context.Todos
             .Where(t => t.UserId == userId && t.UpdatedAt > lastSync)
+            .ToListAsync();
+
+        var serverTodos = serverTodoEntities
             .Select(t => new TodoSyncItem(
                 t.Id,
                 t.Title,
@@ -156,9 +164,10 @@ public class SyncController : BaseApiController
                 t.UpdatedAt,
                 t.IsDeleted,
                 t.Category,
-                t.Priority
+                t.Priority,
+                TodosController.DeserializeSubTasks(t.SubTasksJson)
             ))
-            .ToListAsync();
+            .ToList();
 
         var serverHabits = await _context.Habits
             .Where(h => h.UserId == userId && h.UpdatedAt > lastSync)

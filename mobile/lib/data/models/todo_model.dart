@@ -1,5 +1,37 @@
 import '../../domain/entities/todo_entity.dart';
 
+class SubTaskModel extends SubTaskEntity {
+  const SubTaskModel({
+    required super.id,
+    required super.title,
+    super.isCompleted = false,
+  });
+
+  factory SubTaskModel.fromJson(Map<String, dynamic> json) {
+    return SubTaskModel(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      isCompleted: json['isCompleted'] as bool? ?? false,
+    );
+  }
+
+  factory SubTaskModel.fromEntity(SubTaskEntity e) {
+    return SubTaskModel(
+      id: e.id,
+      title: e.title,
+      isCompleted: e.isCompleted,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'isCompleted': isCompleted,
+    };
+  }
+}
+
 class TodoModel extends TodoEntity {
   const TodoModel({
     required super.id,
@@ -7,6 +39,7 @@ class TodoModel extends TodoEntity {
     super.description,
     super.category = 'Umum',
     super.priority = TodoPriority.medium,
+    super.subTasks = const [],
     super.isCompleted = false,
     super.pointsAwarded = false,
     super.deadline,
@@ -24,6 +57,7 @@ class TodoModel extends TodoEntity {
     final createdRaw = json['createdAt']?.toString();
     final updatedRaw = json['updatedAt']?.toString();
     final deadlineRaw = json['deadline']?.toString();
+    final rawSubTasks = json['subTasks'] as List<dynamic>? ?? const [];
 
     return TodoModel(
       id: (json['id'] ?? '').toString(),
@@ -31,6 +65,10 @@ class TodoModel extends TodoEntity {
       description: json['description']?.toString(),
       category: TodoCategories.normalize(json['category']?.toString()),
       priority: TodoPriority.fromString(json['priority']?.toString()),
+      subTasks: rawSubTasks
+          .whereType<Map>()
+          .map((e) => SubTaskModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
       isCompleted: json['isCompleted'] as bool? ?? false,
       pointsAwarded: json['pointsAwarded'] as bool? ?? false,
       deadline: deadlineRaw != null
@@ -54,6 +92,7 @@ class TodoModel extends TodoEntity {
       description: e.description,
       category: e.category,
       priority: e.priority,
+      subTasks: e.subTasks,
       isCompleted: e.isCompleted,
       pointsAwarded: e.pointsAwarded,
       deadline: e.deadline,
@@ -72,6 +111,7 @@ class TodoModel extends TodoEntity {
     bool clearDescription = false,
     String? category,
     TodoPriority? priority,
+    List<SubTaskEntity>? subTasks,
     bool? isCompleted,
     bool? pointsAwarded,
     DateTime? deadline,
@@ -88,6 +128,7 @@ class TodoModel extends TodoEntity {
           clearDescription ? null : (description ?? this.description),
       category: category ?? this.category,
       priority: priority ?? this.priority,
+      subTasks: subTasks ?? this.subTasks,
       isCompleted: isCompleted ?? this.isCompleted,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
       deadline: clearDeadline ? null : (deadline ?? this.deadline),
@@ -105,6 +146,9 @@ class TodoModel extends TodoEntity {
       'description': description,
       'category': category,
       'priority': priority.apiValue,
+      'subTasks': subTasks
+          .map((s) => SubTaskModel.fromEntity(s).toJson())
+          .toList(),
       'isCompleted': isCompleted,
       'pointsAwarded': pointsAwarded,
       'deadline': deadline?.toUtc().toIso8601String(),

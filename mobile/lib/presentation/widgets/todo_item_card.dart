@@ -6,6 +6,7 @@ import '../../domain/entities/todo_entity.dart';
 class TodoItemCard extends StatelessWidget {
   final TodoEntity todo;
   final VoidCallback onToggleComplete;
+  final void Function(String subTaskId)? onToggleSubTask;
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
@@ -13,6 +14,7 @@ class TodoItemCard extends StatelessWidget {
     super.key,
     required this.todo,
     required this.onToggleComplete,
+    this.onToggleSubTask,
     required this.onTap,
     required this.onDelete,
   });
@@ -159,6 +161,39 @@ class TodoItemCard extends StatelessWidget {
                               ],
                             ),
                           ),
+                          if (todo.subTasks.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.secondaryLight,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.checklist_rounded,
+                                    size: 12,
+                                    color: AppColors.secondary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${todo.completedSubTasksCount}/${todo.subTasks.length} langkah',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: AppColors.textPrimary,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           if (todo.deadline != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -232,6 +267,65 @@ class TodoItemCard extends StatelessWidget {
                               ),
                           ],
                         ),
+                      if (todo.subTasks.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: todo.subTaskProgress,
+                            minHeight: 4,
+                            backgroundColor: AppColors.secondaryLight,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.secondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        for (final sub in todo.subTasks)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: onToggleSubTask == null
+                                ? null
+                                : () => onToggleSubTask!(sub.id),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                                horizontal: 2,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    sub.isCompleted
+                                        ? Icons.check_circle_rounded
+                                        : Icons.radio_button_unchecked_rounded,
+                                    size: 16,
+                                    color: sub.isCompleted
+                                        ? AppColors.secondary
+                                        : AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      sub.title,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: sub.isCompleted
+                                                ? AppColors.textMuted
+                                                : AppColors.textPrimary,
+                                            fontSize: 12.5,
+                                            decoration: sub.isCompleted
+                                                ? TextDecoration.lineThrough
+                                                : TextDecoration.none,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ],
                   ),
                 ),

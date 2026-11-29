@@ -485,6 +485,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   todo: filtered[i],
                   onToggleComplete: () =>
                       todoNotifier.toggleComplete(filtered[i]),
+                  onToggleSubTask: (subId) =>
+                      todoNotifier.toggleSubTask(filtered[i], subId),
                   onTap: () => TodoFormSheet.show(
                     context,
                     existingTodo: filtered[i],

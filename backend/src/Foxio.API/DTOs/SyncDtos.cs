@@ -10,7 +10,8 @@ public record TodoSyncItem(
     DateTime? UpdatedAt,
     bool IsDeleted,
     string? Category = null,
-    string? Priority = null
+    string? Priority = null,
+    List<SubTaskDto>? SubTasks = null
 );
 
 public record HabitSyncItem(

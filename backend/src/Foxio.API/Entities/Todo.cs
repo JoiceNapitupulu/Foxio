@@ -24,6 +24,8 @@ public class Todo
     [MaxLength(16)]
     public string Priority { get; set; } = "Medium";
 
+    public string? SubTasksJson { get; set; }
+
     public bool IsCompleted { get; set; } = false;
     public bool PointsAwarded { get; set; } = false;
     public DateTime? Deadline { get; set; }

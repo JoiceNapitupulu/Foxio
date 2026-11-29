@@ -2,13 +2,20 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Foxio.API.DTOs;
 
+public record SubTaskDto(
+    string Id,
+    string Title,
+    bool IsCompleted
+);
+
 public record CreateTodoRequestDto(
     Guid? Id,
     [Required][MaxLength(200)] string Title,
     [MaxLength(1000)] string? Description,
     DateTime? Deadline,
     string? Category = null,
-    string? Priority = null
+    string? Priority = null,
+    List<SubTaskDto>? SubTasks = null
 );
 
 public record UpdateTodoRequestDto(
@@ -16,7 +23,8 @@ public record UpdateTodoRequestDto(
     [MaxLength(1000)] string? Description,
     DateTime? Deadline,
     string? Category = null,
-    string? Priority = null
+    string? Priority = null,
+    List<SubTaskDto>? SubTasks = null
 );
 
 public record CompleteTodoRequestDto(
@@ -33,7 +41,8 @@ public record TodoResponseDto(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     string Category = "Umum",
-    string Priority = "Medium"
+    string Priority = "Medium",
+    List<SubTaskDto>? SubTasks = null
 );
 
 public record CompleteTodoResponseDto(

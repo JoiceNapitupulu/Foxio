@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/entities/todo_entity.dart';
 import '../providers/todo_provider.dart';
@@ -35,10 +36,14 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
+  final TextEditingController _subTaskController = TextEditingController();
   late String _category;
   late TodoPriority _priority;
+  late List<SubTaskEntity> _subTasks;
   DateTime? _deadline;
   bool _isSaving = false;
+
+  static const Uuid _uuid = Uuid();
 
   bool get _isEditing => widget.existingTodo != null;
 
@@ -51,6 +56,7 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
         TextEditingController(text: widget.existingTodo?.description ?? '');
     _category = TodoCategories.normalize(widget.existingTodo?.category);
     _priority = widget.existingTodo?.priority ?? TodoPriority.medium;
+    _subTasks = List<SubTaskEntity>.from(widget.existingTodo?.subTasks ?? []);
     _deadline = widget.existingTodo?.deadline;
   }
 
@@ -58,7 +64,23 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
+    _subTaskController.dispose();
     super.dispose();
+  }
+
+  void _addSubTask() {
+    final text = _subTaskController.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _subTasks.add(
+        SubTaskEntity(
+          id: _uuid.v4(),
+          title: text.length > 150 ? text.substring(0, 150) : text,
+          isCompleted: false,
+        ),
+      );
+      _subTaskController.clear();
+    });
   }
 
   Future<void> _pickDeadline() async {
@@ -109,6 +131,20 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
 
+    final pendingSub = _subTaskController.text.trim();
+    if (pendingSub.isNotEmpty) {
+      _subTasks.add(
+        SubTaskEntity(
+          id: _uuid.v4(),
+          title: pendingSub.length > 150
+              ? pendingSub.substring(0, 150)
+              : pendingSub,
+          isCompleted: false,
+        ),
+      );
+      _subTaskController.clear();
+    }
+
     setState(() => _isSaving = true);
     final notifier = ref.read(todoProvider.notifier);
 
@@ -120,6 +156,7 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
         description: _descController.text,
         category: _category,
         priority: _priority,
+        subTasks: List<SubTaskEntity>.unmodifiable(_subTasks),
         deadline: _deadline,
       );
     } else {
@@ -128,6 +165,7 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
         description: _descController.text,
         category: _category,
         priority: _priority,
+        subTasks: List<SubTaskEntity>.unmodifiable(_subTasks),
         deadline: _deadline,
       );
     }
@@ -423,6 +461,119 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Sub-tasks Checklist Section
+              Text(
+                'Sub-tasks / Langkah Kecil (Opsional)',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _subTaskController,
+                      maxLength: 150,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addSubTask(),
+                      decoration: const InputDecoration(
+                        hintText: 'Tambah langkah kecil, mis. Buat Bab 1...',
+                        counterText: '',
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Tambah sub-task',
+                    onPressed: _addSubTask,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.primaryLight,
+                      foregroundColor: AppColors.primaryDark,
+                      padding: const EdgeInsets.all(12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                  ),
+                ],
+              ),
+              if (_subTasks.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderSubtle),
+                  ),
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < _subTasks.length; i++) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            children: [
+                              Checkbox(
+                                value: _subTasks[i].isCompleted,
+                                onChanged: (val) {
+                                  setState(() {
+                                    _subTasks[i] = _subTasks[i].copyWith(
+                                      isCompleted: val ?? false,
+                                    );
+                                  });
+                                },
+                              ),
+                              Expanded(
+                                child: Text(
+                                  _subTasks[i].title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        color: _subTasks[i].isCompleted
+                                            ? AppColors.textMuted
+                                            : AppColors.textPrimary,
+                                        decoration: _subTasks[i].isCompleted
+                                            ? TextDecoration.lineThrough
+                                            : TextDecoration.none,
+                                      ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Hapus langkah',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  setState(() => _subTasks.removeAt(i));
+                                },
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (i < _subTasks.length - 1)
+                          const Divider(height: 1),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 24),
 
               CozyButton(

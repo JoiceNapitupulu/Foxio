@@ -34,6 +34,7 @@ class TodoRemoteDataSource {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   }) async {
     try {
@@ -45,6 +46,9 @@ class TodoRemoteDataSource {
           'description': description?.trim(),
           'category': category,
           'priority': priority.apiValue,
+          'subTasks': subTasks
+              .map((s) => SubTaskModel.fromEntity(s).toJson())
+              .toList(),
           'deadline': deadline?.toUtc().toIso8601String(),
         },
       );
@@ -63,6 +67,7 @@ class TodoRemoteDataSource {
     String? description,
     String category = 'Umum',
     TodoPriority priority = TodoPriority.medium,
+    List<SubTaskEntity> subTasks = const [],
     DateTime? deadline,
   }) async {
     try {
@@ -73,6 +78,9 @@ class TodoRemoteDataSource {
           'description': description?.trim(),
           'category': category,
           'priority': priority.apiValue,
+          'subTasks': subTasks
+              .map((s) => SubTaskModel.fromEntity(s).toJson())
+              .toList(),
           'deadline': deadline?.toUtc().toIso8601String(),
         },
       );

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Foxio.API.Data;
 using Foxio.API.DTOs;
 using Foxio.API.Entities;
@@ -35,6 +36,42 @@ public class TodosController : BaseApiController
         return "Medium";
     }
 
+    private static readonly JsonSerializerOptions SubTaskJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
+
+    internal static string? SerializeSubTasks(List<SubTaskDto>? items)
+    {
+        if (items == null || items.Count == 0) return null;
+
+        var cleaned = items
+            .Where(s => !string.IsNullOrWhiteSpace(s.Title))
+            .Take(50)
+            .Select(s => new SubTaskDto(
+                string.IsNullOrWhiteSpace(s.Id) ? Guid.NewGuid().ToString("N") : s.Id.Trim(),
+                s.Title.Trim().Length > 150 ? s.Title.Trim().Substring(0, 150) : s.Title.Trim(),
+                s.IsCompleted
+            ))
+            .ToList();
+
+        return cleaned.Count == 0 ? null : JsonSerializer.Serialize(cleaned, SubTaskJsonOptions);
+    }
+
+    internal static List<SubTaskDto> DeserializeSubTasks(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try
+        {
+            return JsonSerializer.Deserialize<List<SubTaskDto>>(json, SubTaskJsonOptions) ?? [];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
     private static TodoResponseDto MapToDto(Todo t) => new(
         t.Id,
         t.Title,
@@ -45,7 +82,8 @@ public class TodosController : BaseApiController
         t.CreatedAt,
         t.UpdatedAt,
         t.Category,
-        t.Priority
+        t.Priority,
+        DeserializeSubTasks(t.SubTasksJson)
     );
 
     [HttpGet]
@@ -95,24 +133,14 @@ public class TodosController : BaseApiController
                 t.Category.ToLower().Contains(q));
         }
 
-        var todos = await query
+        var todoEntities = await query
             .OrderBy(t => t.IsCompleted)
             .ThenBy(t => t.Deadline == null)
             .ThenBy(t => t.Deadline)
             .ThenByDescending(t => t.CreatedAt)
-            .Select(t => new TodoResponseDto(
-                t.Id,
-                t.Title,
-                t.Description,
-                t.IsCompleted,
-                t.PointsAwarded,
-                t.Deadline,
-                t.CreatedAt,
-                t.UpdatedAt,
-                t.Category,
-                t.Priority
-            ))
             .ToListAsync();
+
+        var todos = todoEntities.Select(MapToDto).ToList();
 
         return Ok(todos);
     }
@@ -151,6 +179,7 @@ public class TodosController : BaseApiController
             Description = request.Description?.Trim(),
             Category = NormalizeCategory(request.Category),
             Priority = NormalizePriority(request.Priority),
+            SubTasksJson = SerializeSubTasks(request.SubTasks),
             Deadline = request.Deadline,
             IsCompleted = false,
             PointsAwarded = false,
@@ -181,6 +210,10 @@ public class TodosController : BaseApiController
         todo.Description = request.Description?.Trim();
         todo.Category = NormalizeCategory(request.Category);
         todo.Priority = NormalizePriority(request.Priority);
+        if (request.SubTasks != null)
+        {
+            todo.SubTasksJson = SerializeSubTasks(request.SubTasks);
+        }
         todo.Deadline = request.Deadline;
         todo.UpdatedAt = DateTime.UtcNow;
 

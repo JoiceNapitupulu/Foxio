@@ -70,12 +70,37 @@ class TodoCategories {
   }
 }
 
+class SubTaskEntity {
+  final String id;
+  final String title;
+  final bool isCompleted;
+
+  const SubTaskEntity({
+    required this.id,
+    required this.title,
+    this.isCompleted = false,
+  });
+
+  SubTaskEntity copyWith({
+    String? id,
+    String? title,
+    bool? isCompleted,
+  }) {
+    return SubTaskEntity(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      isCompleted: isCompleted ?? this.isCompleted,
+    );
+  }
+}
+
 class TodoEntity {
   final String id;
   final String title;
   final String? description;
   final String category;
   final TodoPriority priority;
+  final List<SubTaskEntity> subTasks;
   final bool isCompleted;
   final bool pointsAwarded;
   final DateTime? deadline;
@@ -90,6 +115,7 @@ class TodoEntity {
     this.description,
     this.category = 'Umum',
     this.priority = TodoPriority.medium,
+    this.subTasks = const [],
     this.isCompleted = false,
     this.pointsAwarded = false,
     this.deadline,
@@ -99,6 +125,12 @@ class TodoEntity {
     this.isSynced = true,
   });
 
+  int get completedSubTasksCount =>
+      subTasks.where((s) => s.isCompleted).length;
+
+  double get subTaskProgress =>
+      subTasks.isEmpty ? 0.0 : completedSubTasksCount / subTasks.length;
+
   TodoEntity copyWith({
     String? id,
     String? title,
@@ -106,6 +138,7 @@ class TodoEntity {
     bool clearDescription = false,
     String? category,
     TodoPriority? priority,
+    List<SubTaskEntity>? subTasks,
     bool? isCompleted,
     bool? pointsAwarded,
     DateTime? deadline,
@@ -122,6 +155,7 @@ class TodoEntity {
           clearDescription ? null : (description ?? this.description),
       category: category ?? this.category,
       priority: priority ?? this.priority,
+      subTasks: subTasks ?? this.subTasks,
       isCompleted: isCompleted ?? this.isCompleted,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
       deadline: clearDeadline ? null : (deadline ?? this.deadline),

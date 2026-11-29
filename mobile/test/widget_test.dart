@@ -287,4 +287,43 @@ void main() {
     await tester.pump();
     expect(find.text('15:00'), findsOneWidget);
   });
+
+  testWidgets('TodoItemCard renders sub-task progress and toggles inline',
+      (WidgetTester tester) async {
+    String? toggledSubId;
+    final now = DateTime(2026, 11, 29);
+    final todo = TodoEntity(
+      id: 'todo-sub',
+      title: 'Selesaikan Skripsi Bab 1',
+      category: 'Kuliah',
+      priority: TodoPriority.high,
+      subTasks: const [
+        SubTaskEntity(id: 'sub-1', title: 'Cari 5 jurnal', isCompleted: true),
+        SubTaskEntity(id: 'sub-2', title: 'Tulis rumusan', isCompleted: false),
+      ],
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TodoItemCard(
+            todo: todo,
+            onToggleComplete: () {},
+            onToggleSubTask: (id) => toggledSubId = id,
+            onTap: () {},
+            onDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('1/2 langkah'), findsOneWidget);
+    expect(find.text('Cari 5 jurnal'), findsOneWidget);
+    expect(find.text('Tulis rumusan'), findsOneWidget);
+
+    await tester.tap(find.text('Tulis rumusan'));
+    expect(toggledSubId, equals('sub-2'));
+  });
 }
