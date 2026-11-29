@@ -156,6 +156,32 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<bool> updateDisplayName(String displayName) async {
+    final currentUser = state.user;
+    final cleanName = displayName.trim();
+    if (currentUser == null || cleanName.isEmpty) return false;
+
+    state = state.copyWith(
+      user: currentUser.copyWith(displayName: cleanName),
+      clearError: true,
+    );
+
+    try {
+      final updated = await _repo.updateDisplayName(
+        currentUser: currentUser,
+        displayName: cleanName,
+      );
+      state = state.copyWith(user: updated);
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        user: currentUser,
+        errorMessage: DioClient.parseErrorMessage(e),
+      );
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     await _repo.logout();
     state = const AuthState(status: AuthStatus.unauthenticated);

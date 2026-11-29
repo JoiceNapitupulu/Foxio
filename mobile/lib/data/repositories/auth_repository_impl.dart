@@ -171,6 +171,30 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<UserEntity> updateDisplayName({
+    required UserEntity currentUser,
+    required String displayName,
+  }) async {
+    final cleanName = displayName.trim();
+    final localModel =
+        UserModel.fromEntity(currentUser.copyWith(displayName: cleanName));
+    await _secureStorage.saveUserJson(localModel.toJson(includeAvatar: false));
+
+    try {
+      final remoteUpdated = await _remote.updateProfile(displayName: cleanName);
+      final hydrated = remoteUpdated.copyWith(
+        avatarData: currentUser.avatarData ?? remoteUpdated.avatarData,
+      );
+      await _secureStorage.saveUserJson(
+        UserModel.fromEntity(hydrated).toJson(includeAvatar: false),
+      );
+      return hydrated;
+    } catch (_) {
+      return localModel;
+    }
+  }
+
+  @override
   Future<void> logout() async {
     await _secureStorage.clearAll();
     await _localStorage.clearAll();

@@ -20,5 +20,10 @@ abstract class AuthRepository {
     bool clearAvatar = false,
   });
 
+  Future<UserEntity> updateDisplayName({
+    required UserEntity currentUser,
+    required String displayName,
+  });
+
   Future<void> logout();
 }

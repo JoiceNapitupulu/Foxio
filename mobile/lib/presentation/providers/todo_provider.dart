@@ -10,7 +10,7 @@ import 'reminder_provider.dart';
 
 enum TodoFilter { all, active, completed }
 
-enum MascotMood { idle, excited, levelUp }
+enum MascotMood { idle, excited, levelUp, sleepy }
 
 class TodoState {
   final List<TodoEntity> todos;

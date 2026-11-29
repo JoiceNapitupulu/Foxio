@@ -252,6 +252,70 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  Future<void> _showEditNameDialog(String currentName) async {
+    final formKey = GlobalKey<FormState>();
+    final controller = TextEditingController(text: currentName);
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text('Ubah Nama Panggilan'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 100,
+              decoration: const InputDecoration(
+                hintText: 'Masukkan nama panggilanmu',
+                counterText: '',
+              ),
+              validator: (val) {
+                final text = val?.trim() ?? '';
+                if (text.isEmpty) return 'Nama wajib diisi';
+                if (text.length > 100) return 'Maksimal 100 karakter';
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogContext).pop(controller.text.trim());
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (newName == null || newName == currentName.trim() || !mounted) return;
+    final ok = await ref.read(authProvider.notifier).updateDisplayName(newName);
+    if (!mounted) return;
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nama panggilan berhasil diperbarui!'),
+          backgroundColor: AppColors.secondary,
+        ),
+      );
+    }
+  }
+
   Future<void> _sendTestNotification() async {
     final sent = await ref.read(reminderProvider.notifier).sendTestNotification();
     if (!mounted) return;
@@ -307,11 +371,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        user?.displayName ?? 'Student',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontSize: 22,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              user?.displayName ?? 'Student',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(fontSize: 22),
                             ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            onPressed: user == null
+                                ? null
+                                : () => _showEditNameDialog(user.displayName),
+                            tooltip: 'Ubah nama',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(
+                              Icons.edit_rounded,
+                              size: 18,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(

@@ -213,4 +213,23 @@ void main() {
     expect(find.text('Pengingat Deadline Task'), findsOneWidget);
     expect(find.text('Tes Notifikasi'), findsOneWidget);
   });
+
+  testWidgets('MiniFox3dCard displays sleepy state on streak break',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MiniFox3dCard(
+              initial3dEnabled: false,
+              mood: MascotMood.sleepy,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Ayo Bangkit!'), findsOneWidget);
+    expect(find.text('Mini Fox mulai mengantuk...'), findsOneWidget);
+  });
 }

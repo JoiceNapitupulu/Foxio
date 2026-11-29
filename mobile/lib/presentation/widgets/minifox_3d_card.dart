@@ -95,10 +95,42 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
     _squishController.forward(from: 0.0);
   }
 
+  Widget _buildAnimated2dFox(String assetPath, Key key) {
+    return GestureDetector(
+      key: key,
+      onTap: _triggerTapSquish,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([
+          _breathController,
+          _squishController,
+        ]),
+        builder: (context, child) {
+          return Transform.translate(
+            offset: Offset(0, _breathOffset.value),
+            child: Transform.scale(
+              scale: _squishScale.value,
+              child: child,
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Image.asset(
+            assetPath,
+            fit: BoxFit.contain,
+            cacheWidth: 512,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bool isCelebrating = widget.mood != MascotMood.idle;
+    final bool isCelebrating = widget.mood == MascotMood.excited ||
+        widget.mood == MascotMood.levelUp;
     final bool isLevelUp = widget.mood == MascotMood.levelUp;
+    final bool isSleepy = widget.mood == MascotMood.sleepy;
     final double progress = widget.totalCount == 0
         ? 0.0
         : (widget.completedCount / widget.totalCount).clamp(0.0, 1.0);
@@ -128,9 +160,11 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
                       Icon(
                         isCelebrating
                             ? Icons.auto_awesome_rounded
-                            : (_is3dEnabled
-                                ? Icons.threesixty_rounded
-                                : Icons.touch_app_rounded),
+                            : (isSleepy
+                                ? Icons.bedtime_rounded
+                                : (_is3dEnabled
+                                    ? Icons.threesixty_rounded
+                                    : Icons.touch_app_rounded)),
                         size: 14,
                         color: isCelebrating
                             ? AppColors.primaryDark
@@ -140,9 +174,11 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
                       Text(
                         isCelebrating
                             ? (isLevelUp ? 'Level Up!' : 'Hebat!')
-                            : (_is3dEnabled
-                                ? '360° • Putar Mini Fox'
-                                : 'Tap Mini Fox'),
+                            : (isSleepy
+                                ? 'Ayo Bangkit!'
+                                : (_is3dEnabled
+                                    ? '360° • Putar Mini Fox'
+                                    : 'Tap Mini Fox')),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: isCelebrating
                                   ? AppColors.primaryDark
@@ -264,58 +300,40 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
                               ),
                             ),
                           )
-                        : (_is3dEnabled
-                            ? SizedBox.expand(
-                                key: const ValueKey<String>('3d_idle'),
-                                child: ModelViewer(
-                                  src: kIsWeb
-                                      ? 'assets/${AppAssets.fox3dIdle}'
-                                      : AppAssets.fox3dIdle,
-                                  poster: kIsWeb
-                                      ? 'assets/${AppAssets.foxIdle}'
-                                      : null,
-                                  alt: 'Mini Fox 3D Companion',
-                                  autoPlay: true,
-                                  cameraControls: true,
-                                  disableZoom: true,
-                                  disablePan: true,
-                                  touchAction: TouchAction.panY,
-                                  interactionPrompt: InteractionPrompt.none,
-                                  minCameraOrbit: 'auto 60deg auto',
-                                  maxCameraOrbit: 'auto 95deg auto',
-                                  backgroundColor: Colors.transparent,
-                                  shadowIntensity: 0.25,
-                                  exposure: 1.05,
-                                  debugLogging: false,
-                                ),
+                        : (isSleepy
+                            ? _buildAnimated2dFox(
+                                AppAssets.foxSleepy,
+                                const ValueKey<String>('2d_sleepy'),
                               )
-                            : GestureDetector(
-                                key: const ValueKey<String>('2d_idle'),
-                                onTap: _triggerTapSquish,
-                                child: AnimatedBuilder(
-                                  animation: Listenable.merge([
-                                    _breathController,
-                                    _squishController,
-                                  ]),
-                                  builder: (context, child) {
-                                    return Transform.translate(
-                                      offset: Offset(0, _breathOffset.value),
-                                      child: Transform.scale(
-                                        scale: _squishScale.value,
-                                        child: child,
-                                      ),
-                                    );
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(10),
-                                    child: Image.asset(
-                                      AppAssets.foxIdle,
-                                      fit: BoxFit.contain,
-                                      cacheWidth: 512,
+                            : (_is3dEnabled
+                                ? SizedBox.expand(
+                                    key: const ValueKey<String>('3d_idle'),
+                                    child: ModelViewer(
+                                      src: kIsWeb
+                                          ? 'assets/${AppAssets.fox3dIdle}'
+                                          : AppAssets.fox3dIdle,
+                                      poster: kIsWeb
+                                          ? 'assets/${AppAssets.foxIdle}'
+                                          : null,
+                                      alt: 'Mini Fox 3D Companion',
+                                      autoPlay: true,
+                                      cameraControls: true,
+                                      disableZoom: true,
+                                      disablePan: true,
+                                      touchAction: TouchAction.panY,
+                                      interactionPrompt: InteractionPrompt.none,
+                                      minCameraOrbit: 'auto 60deg auto',
+                                      maxCameraOrbit: 'auto 95deg auto',
+                                      backgroundColor: Colors.transparent,
+                                      shadowIntensity: 0.25,
+                                      exposure: 1.05,
+                                      debugLogging: false,
                                     ),
-                                  ),
-                                ),
-                              )),
+                                  )
+                                : _buildAnimated2dFox(
+                                    AppAssets.foxIdle,
+                                    const ValueKey<String>('2d_idle'),
+                                  ))),
                   ),
                 ],
               ),
@@ -370,7 +388,9 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
               )
             else ...[
               Text(
-                'Mini Fox is cheering for you!',
+                isSleepy
+                    ? 'Mini Fox mulai mengantuk...'
+                    : 'Mini Fox is cheering for you!',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontSize: 16,
@@ -379,7 +399,9 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
               ),
               const SizedBox(height: 4),
               Text(
-                'Complete a task (+10 pts) or habit (+15 pts) to help your sprout grow.',
+                isSleepy
+                    ? 'Streak sempat terhenti atau hari sudah larut? Centang 1 task atau habit untuk menyemangati Mini Fox lagi!'
+                    : 'Complete a task (+10 pts) or habit (+15 pts) to help your sprout grow.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontSize: 13,

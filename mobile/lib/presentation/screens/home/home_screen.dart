@@ -73,9 +73,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final todayLabel = DateFormat('EEEE, d MMM yyyy').format(DateTime.now());
     final filtered = todoState.filteredTodos;
 
+    final bool hasBrokenStreak = habitState.habits.any(
+      (h) => h.longestStreak > 0 && h.currentStreak == 0 && !h.isCompletedToday,
+    );
+    final bool isLateEveningWithPending = DateTime.now().hour >= 21 &&
+        (todoState.completedCount < todoState.totalCount ||
+            habitState.completedTodayCount < habitState.totalCount);
+
     final MascotMood activeMood = habitState.mascotMood != MascotMood.idle
         ? habitState.mascotMood
-        : todoState.mascotMood;
+        : (todoState.mascotMood != MascotMood.idle
+            ? todoState.mascotMood
+            : ((hasBrokenStreak || isLateEveningWithPending)
+                ? MascotMood.sleepy
+                : MascotMood.idle));
     final String? activeBanner = habitState.mascotMood != MascotMood.idle
         ? habitState.rewardBannerText
         : todoState.rewardBannerText;
