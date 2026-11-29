@@ -4,12 +4,17 @@ namespace Foxio.API.DTOs;
 
 public record CreateHabitRequest(
     [Required][MaxLength(150)] string Title,
-    [Required] string Frequency // "Daily" or "Weekly"
+    [Required] string Frequency, // "Daily" or "Weekly"
+    Guid? Id = null
 );
 
 public record UpdateHabitRequest(
     [Required][MaxLength(150)] string Title,
     [Required] string Frequency
+);
+
+public record LogHabitRequest(
+    bool? IsCompleted = null
 );
 
 public record HabitResponse(
@@ -19,7 +24,8 @@ public record HabitResponse(
     int CurrentStreak,
     int LongestStreak,
     bool IsCompletedToday,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    DateTime UpdatedAt
 );
 
 public record LogHabitResponse(

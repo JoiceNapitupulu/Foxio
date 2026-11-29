@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foxio_mobile/domain/entities/habit_entity.dart';
 import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
+import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
 import 'package:foxio_mobile/presentation/widgets/user_avatar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,5 +96,43 @@ void main() {
       }),
       findsOneWidget,
     );
+  });
+
+  testWidgets('HabitItemCard displays streak badge and toggles completion',
+      (WidgetTester tester) async {
+    bool toggled = false;
+    final now = DateTime(2026, 11, 29);
+    final habit = HabitEntity(
+      id: 'habit-1',
+      title: 'Baca buku 15 menit',
+      frequency: HabitFrequency.daily,
+      currentStreak: 4,
+      longestStreak: 7,
+      isCompletedToday: false,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HabitItemCard(
+            habit: habit,
+            onToggleToday: () => toggled = true,
+            onTap: () {},
+            onDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Baca buku 15 menit'), findsOneWidget);
+    expect(find.text('Harian'), findsOneWidget);
+    expect(find.text('4 hari streak'), findsOneWidget);
+    expect(find.text('Rekor 7'), findsOneWidget);
+    expect(find.text('+15 pts'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Tandai habit Baca buku 15 menit'));
+    expect(toggled, isTrue);
   });
 }

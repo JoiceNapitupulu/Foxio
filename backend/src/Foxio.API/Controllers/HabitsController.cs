@@ -21,6 +21,13 @@ public class HabitsController : BaseApiController
         _gamification = gamification;
     }
 
+    private static string NormalizeFrequency(string? raw)
+    {
+        return string.Equals(raw?.Trim(), "Weekly", StringComparison.OrdinalIgnoreCase)
+            ? "Weekly"
+            : "Daily";
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<HabitResponse>>> GetHabits()
     {
@@ -36,8 +43,9 @@ public class HabitsController : BaseApiController
                 h.Frequency,
                 h.CurrentStreak,
                 h.LongestStreak,
-                h.Logs.Any(l => l.Date == today && l.IsCompleted),
-                h.CreatedAt
+                h.Logs.Any(l => l.Date == today && l.IsCompleted && !l.IsDeleted),
+                h.CreatedAt,
+                h.UpdatedAt
             ))
             .ToListAsync();
 
@@ -62,8 +70,9 @@ public class HabitsController : BaseApiController
             habit.Frequency,
             habit.CurrentStreak,
             habit.LongestStreak,
-            habit.Logs.Any(l => l.Date == today && l.IsCompleted),
-            habit.CreatedAt
+            habit.Logs.Any(l => l.Date == today && l.IsCompleted && !l.IsDeleted),
+            habit.CreatedAt,
+            habit.UpdatedAt
         ));
     }
 
@@ -71,14 +80,21 @@ public class HabitsController : BaseApiController
     public async Task<ActionResult<HabitResponse>> CreateHabit([FromBody] CreateHabitRequest request)
     {
         var userId = GetUserId();
+        var now = DateTime.UtcNow;
+        var habitId = request.Id.HasValue && request.Id.Value != Guid.Empty
+            ? request.Id.Value
+            : Guid.NewGuid();
+
         var habit = new Habit
         {
+            Id = habitId,
             UserId = userId,
             Title = request.Title.Trim(),
-            Frequency = request.Frequency.Trim(),
+            Frequency = NormalizeFrequency(request.Frequency),
             CurrentStreak = 0,
             LongestStreak = 0,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _context.Habits.Add(habit);
@@ -91,7 +107,8 @@ public class HabitsController : BaseApiController
             habit.CurrentStreak,
             habit.LongestStreak,
             false,
-            habit.CreatedAt
+            habit.CreatedAt,
+            habit.UpdatedAt
         ));
     }
 
@@ -106,7 +123,7 @@ public class HabitsController : BaseApiController
         if (habit == null) return NotFound(new { message = "Habit tidak ditemukan." });
 
         habit.Title = request.Title.Trim();
-        habit.Frequency = request.Frequency.Trim();
+        habit.Frequency = NormalizeFrequency(request.Frequency);
         habit.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -118,8 +135,9 @@ public class HabitsController : BaseApiController
             habit.Frequency,
             habit.CurrentStreak,
             habit.LongestStreak,
-            habit.Logs.Any(l => l.Date == today && l.IsCompleted),
-            habit.CreatedAt
+            habit.Logs.Any(l => l.Date == today && l.IsCompleted && !l.IsDeleted),
+            habit.CreatedAt,
+            habit.UpdatedAt
         ));
     }
 
@@ -140,7 +158,7 @@ public class HabitsController : BaseApiController
     }
 
     [HttpPost("{id}/log")]
-    public async Task<ActionResult<LogHabitResponse>> LogHabitToday(Guid id)
+    public async Task<ActionResult<LogHabitResponse>> LogHabitToday(Guid id, [FromBody] LogHabitRequest? request = null)
     {
         var userId = GetUserId();
         var habit = await _context.Habits
@@ -152,28 +170,60 @@ public class HabitsController : BaseApiController
         var user = await _context.Users.FindAsync(userId);
         if (user == null) return Unauthorized();
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(now);
         var yesterday = today.AddDays(-1);
 
         var existingTodayLog = habit.Logs.FirstOrDefault(l => l.Date == today);
-        bool isNowCompleted;
-        int pointsDelta;
+        bool currentlyCompleted = existingTodayLog != null && !existingTodayLog.IsDeleted && existingTodayLog.IsCompleted;
+        bool targetCompleted = request?.IsCompleted ?? !currentlyCompleted;
 
-        if (existingTodayLog == null)
+        if (targetCompleted == currentlyCompleted)
         {
-            // Belum dicentang hari ini -> Jadikan selesai (Centang)
-            var newLog = new HabitLog
-            {
-                HabitId = habit.Id,
-                Date = today,
-                IsCompleted = true,
-                LoggedAt = DateTime.UtcNow
-            };
-            _context.HabitLogs.Add(newLog);
+            return Ok(new LogHabitResponse(
+                habit.Id,
+                today,
+                currentlyCompleted,
+                habit.CurrentStreak,
+                habit.LongestStreak,
+                0,
+                user.TotalPoints,
+                user.Level,
+                false
+            ));
+        }
 
-            // Hitung streak
-            bool yesterdayCompleted = habit.Logs.Any(l => l.Date == yesterday && l.IsCompleted);
-            habit.CurrentStreak = yesterdayCompleted ? habit.CurrentStreak + 1 : 1;
+        int pointsDelta;
+        bool isNowCompleted;
+
+        if (targetCompleted)
+        {
+            if (existingTodayLog == null)
+            {
+                var newLog = new HabitLog
+                {
+                    HabitId = habit.Id,
+                    Date = today,
+                    IsCompleted = true,
+                    LoggedAt = now,
+                    CreatedAt = now,
+                    UpdatedAt = now
+                };
+                _context.HabitLogs.Add(newLog);
+            }
+            else
+            {
+                existingTodayLog.IsCompleted = true;
+                existingTodayLog.IsDeleted = false;
+                existingTodayLog.LoggedAt = now;
+                existingTodayLog.UpdatedAt = now;
+            }
+
+            bool keptStreak = string.Equals(habit.Frequency, "Weekly", StringComparison.OrdinalIgnoreCase)
+                ? habit.Logs.Any(l => !l.IsDeleted && l.IsCompleted && l.Date >= today.AddDays(-7) && l.Date < today)
+                : habit.Logs.Any(l => !l.IsDeleted && l.IsCompleted && l.Date == yesterday);
+
+            habit.CurrentStreak = keptStreak ? habit.CurrentStreak + 1 : 1;
             if (habit.CurrentStreak > habit.LongestStreak)
             {
                 habit.LongestStreak = habit.CurrentStreak;
@@ -184,16 +234,17 @@ public class HabitsController : BaseApiController
         }
         else
         {
-            // Sudah dicentang hari ini -> Batalkan centang (Uncheck)
-            _context.HabitLogs.Remove(existingTodayLog);
+            if (existingTodayLog != null)
+            {
+                _context.HabitLogs.Remove(existingTodayLog);
+            }
 
-            // Revert streak
             habit.CurrentStreak = Math.Max(0, habit.CurrentStreak - 1);
             pointsDelta = -GamificationService.PointsPerHabit;
             isNowCompleted = false;
         }
 
-        habit.UpdatedAt = DateTime.UtcNow;
+        habit.UpdatedAt = now;
         bool leveledUp = _gamification.AddPoints(user, pointsDelta);
 
         await _context.SaveChangesAsync();
