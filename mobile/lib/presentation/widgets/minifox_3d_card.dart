@@ -11,6 +11,9 @@ class MiniFox3dCard extends StatefulWidget {
   final String? rewardBannerText;
   final int completedCount;
   final int totalCount;
+  final String? equippedAccessoryAsset;
+  final String? equippedAccessoryName;
+  final VoidCallback? onOpenShop;
 
   const MiniFox3dCard({
     super.key,
@@ -19,6 +22,9 @@ class MiniFox3dCard extends StatefulWidget {
     this.rewardBannerText,
     this.completedCount = 0,
     this.totalCount = 0,
+    this.equippedAccessoryAsset,
+    this.equippedAccessoryName,
+    this.onOpenShop,
   });
 
   @override
@@ -41,7 +47,8 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
   @override
   void initState() {
     super.initState();
-    _is3dEnabled = widget.initial3dEnabled ?? _supports3dPlatform;
+    _is3dEnabled = widget.initial3dEnabled ??
+        (widget.equippedAccessoryAsset == null && _supports3dPlatform);
 
     _breathController = AnimationController(
       vsync: this,
@@ -81,6 +88,10 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mood == MascotMood.idle && widget.mood != MascotMood.idle) {
       _squishController.forward(from: 0.0);
+    }
+    if (widget.equippedAccessoryAsset != oldWidget.equippedAccessoryAsset &&
+        widget.equippedAccessoryAsset != null) {
+      _is3dEnabled = false;
     }
   }
 
@@ -190,54 +201,109 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
                     ],
                   ),
                 ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    setState(() => _is3dEnabled = !_is3dEnabled);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _is3dEnabled
-                          ? AppColors.primaryLight
-                          : AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: _is3dEnabled
-                            ? AppColors.primary.withValues(alpha: 0.35)
-                            : AppColors.border,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _is3dEnabled
-                              ? Icons.view_in_ar_rounded
-                              : Icons.eco_rounded,
-                          size: 13,
-                          color: _is3dEnabled
-                              ? AppColors.primaryDark
-                              : AppColors.textSecondary,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.onOpenShop != null) ...[
+                      InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: widget.onOpenShop,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: widget.equippedAccessoryAsset != null
+                                ? AppColors.streakLight
+                                : AppColors.surfaceVariant,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: widget.equippedAccessoryAsset != null
+                                  ? AppColors.streak.withValues(alpha: 0.45)
+                                  : AppColors.border,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.storefront_rounded,
+                                size: 13,
+                                color: widget.equippedAccessoryAsset != null
+                                    ? AppColors.streak
+                                    : AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Toko',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: AppColors.textPrimary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11.5,
+                                    ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _is3dEnabled ? '3D' : '2D',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () {
+                        setState(() => _is3dEnabled = !_is3dEnabled);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _is3dEnabled
+                              ? AppColors.primaryLight
+                              : AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _is3dEnabled
+                                ? AppColors.primary.withValues(alpha: 0.35)
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _is3dEnabled
+                                  ? Icons.view_in_ar_rounded
+                                  : Icons.eco_rounded,
+                              size: 13,
+                              color: _is3dEnabled
+                                  ? AppColors.primaryDark
+                                  : AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _is3dEnabled ? '3D' : '2D',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
                                     color: _is3dEnabled
                                         ? AppColors.primaryDark
                                         : AppColors.textSecondary,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 11.5,
                                   ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -331,8 +397,11 @@ class _MiniFox3dCardState extends State<MiniFox3dCard>
                                     ),
                                   )
                                 : _buildAnimated2dFox(
-                                    AppAssets.foxIdle,
-                                    const ValueKey<String>('2d_idle'),
+                                    widget.equippedAccessoryAsset ??
+                                        AppAssets.foxIdle,
+                                    ValueKey<String>(
+                                      '2d_idle_${widget.equippedAccessoryAsset ?? 'plain'}',
+                                    ),
                                   ))),
                   ),
                 ],

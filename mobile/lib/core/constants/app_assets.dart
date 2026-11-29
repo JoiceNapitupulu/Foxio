@@ -10,6 +10,10 @@ class AppAssets {
   static const String foxSleepy = '$_mascotPath/fox_sleepy.png';
   static const String foxLevelUp = '$_mascotPath/fox_levelup.png';
   static const String foxEmpty = '$_mascotPath/fox_empty.png';
+  static const String foxAccGlasses = '$_mascotPath/fox_acc_glasses.png';
+  static const String foxAccScarf = '$_mascotPath/fox_acc_scarf.png';
+  static const String foxAccGradCap = '$_mascotPath/fox_acc_gradcap.png';
+  static const String foxAccHeadphones = '$_mascotPath/fox_acc_headphones.png';
 
   static const String foxAppIcon = '$_iconsPath/fox_app_icon.png';
 

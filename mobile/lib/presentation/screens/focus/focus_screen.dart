@@ -4,6 +4,7 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/todo_entity.dart';
 import '../../providers/focus_provider.dart';
+import '../../providers/shop_provider.dart';
 import '../../providers/todo_provider.dart';
 
 class FocusScreen extends ConsumerWidget {
@@ -156,6 +157,7 @@ class FocusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final focusState = ref.watch(focusProvider);
     final focusNotifier = ref.read(focusProvider.notifier);
+    final shopState = ref.watch(shopProvider);
     final activeTodos = ref
         .watch(todoProvider)
         .todos
@@ -170,7 +172,9 @@ class FocusScreen extends ConsumerWidget {
 
     final String mascotAsset = focusState.bannerMessage != null
         ? AppAssets.foxExcited
-        : (isFocusPhase ? AppAssets.foxIdle : AppAssets.foxSleepy);
+        : (isFocusPhase
+            ? (shopState.equippedAssetPath ?? AppAssets.foxIdle)
+            : AppAssets.foxSleepy);
 
     final String primaryButtonLabel = focusState.isRunning
         ? 'Jeda'

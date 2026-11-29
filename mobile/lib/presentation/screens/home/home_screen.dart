@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_assets.dart';
@@ -6,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/todo_entity.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/habit_provider.dart';
+import '../../providers/shop_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/todo_provider.dart';
 import '../../widgets/cozy_error_banner.dart';
@@ -77,6 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final habitState = ref.watch(habitProvider);
     final habitNotifier = ref.read(habitProvider.notifier);
     final syncState = ref.watch(syncProvider);
+    final shopState = ref.watch(shopProvider);
     final int totalUnsynced = todoState.unsyncedCount + habitState.unsyncedCount;
     final todayLabel = DateFormat('EEEE, d MMM yyyy').format(DateTime.now());
     final filtered = todoState.filteredTodos;
@@ -276,6 +279,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   completedCount:
                       todoState.completedCount + habitState.completedTodayCount,
                   totalCount: todoState.totalCount + habitState.totalCount,
+                  equippedAccessoryAsset: shopState.equippedAssetPath,
+                  equippedAccessoryName: shopState.equippedAccessory?.name,
+                  onOpenShop: () => context.push('/shop'),
                 ),
 
                 const SizedBox(height: 18),

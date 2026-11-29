@@ -9,6 +9,7 @@ import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart'
 import 'package:foxio_mobile/presentation/screens/focus/focus_screen.dart';
 import 'package:foxio_mobile/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
+import 'package:foxio_mobile/presentation/screens/shop/fox_shop_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
 import 'package:foxio_mobile/presentation/widgets/todo_item_card.dart';
@@ -351,5 +352,28 @@ void main() {
     expect(find.text('Kumpulkan Poin & Naik Level'), findsOneWidget);
     expect(find.text('Mulai Sekarang'), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
+  });
+
+  testWidgets('FoxShopScreen renders accessories and achievement badges tabs',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: FoxShopScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Mini Fox & Badges'), findsOneWidget);
+    expect(find.text('Kacamata Belajar'), findsOneWidget);
+    expect(find.text('Syal Hangat'), findsOneWidget);
+    expect(find.text('Topi Wisuda'), findsOneWidget);
+    expect(find.text('Headphone Fokus'), findsOneWidget);
+
+    await tester.tap(find.text('Achievement Badges'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Langkah Pertama'), findsOneWidget);
+    expect(find.text('Kolektor Mini Fox'), findsOneWidget);
   });
 }

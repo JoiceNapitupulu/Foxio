@@ -13,6 +13,7 @@ class LocalStorageService {
   static const String _reminderSettingsKey = 'reminder_settings';
   static const String _focusStatsKey = 'focus_daily_stats';
   static const String _onboardingSeenKey = 'onboarding_seen';
+  static const String _shopStateKey = 'fox_shop_state';
 
   /// Inisialisasi Hive dan buka semua box utama sebelum runApp().
   static Future<void> init() async {
@@ -186,6 +187,39 @@ class LocalStorageService {
     if (_openAuthBox != null) {
       await _authBox.put(_onboardingSeenKey, value);
     }
+  }
+
+  // --- Toko Aksesoris Mini Fox ---
+
+  Future<void> saveShopState({
+    required int spentPoints,
+    required List<String> unlockedIds,
+    required String? equippedId,
+  }) async {
+    if (_openAuthBox == null) return;
+    await _authBox.put(_shopStateKey, {
+      'spentPoints': spentPoints,
+      'unlockedIds': unlockedIds,
+      'equippedId': equippedId,
+    });
+  }
+
+  ({int spentPoints, List<String> unlockedIds, String? equippedId})
+  getShopState() {
+    final raw = _openAuthBox?.get(_shopStateKey);
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      final rawIds = map['unlockedIds'];
+      final unlockedIds = rawIds is List
+          ? rawIds.map((e) => e.toString()).toList()
+          : <String>[];
+      return (
+        spentPoints: (map['spentPoints'] as num?)?.toInt() ?? 0,
+        unlockedIds: unlockedIds,
+        equippedId: map['equippedId'] as String?,
+      );
+    }
+    return (spentPoints: 0, unlockedIds: <String>[], equippedId: null);
   }
 
   // --- Clear on Logout ---

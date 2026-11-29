@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/avatar_image_helper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/reminder_provider.dart';
+import '../../providers/shop_provider.dart';
 import '../../widgets/cozy_button.dart';
 import '../../widgets/user_avatar.dart';
 
@@ -336,8 +338,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final authState = ref.watch(authProvider);
     final reminderState = ref.watch(reminderProvider);
     final reminderNotifier = ref.read(reminderProvider.notifier);
+    final shopState = ref.watch(shopProvider);
+    final badges = ref.watch(achievementsProvider);
     final user = authState.user;
     final busy = authState.isUpdatingAvatar || _isPickingImage;
+    final availablePoints = shopState.availablePoints(user?.totalPoints ?? 0);
+    final unlockedBadges = badges.where((b) => b.isUnlocked).length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -430,6 +436,58 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ],
                       ),
                     ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Toko Mini Fox & Achievement Badges Card
+              Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => context.push('/shop'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.streakLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.storefront_rounded,
+                            color: AppColors.streak,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Toko Mini Fox & Badges',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontSize: 16),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '$availablePoints pt tersedia • $unlockedBadges/${badges.length} Badges terbuka',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.textMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
