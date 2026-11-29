@@ -10,6 +10,7 @@ class LocalStorageService {
   static const String _userKey = 'current_user';
   static const String _lastSyncedAtKey = 'last_synced_at';
   static const String _habitLogsKey = 'habit_logs_cache';
+  static const String _reminderSettingsKey = 'reminder_settings';
 
   /// Inisialisasi Hive dan buka semua box utama sebelum runApp().
   static Future<void> init() async {
@@ -129,6 +130,20 @@ class LocalStorageService {
       logs.add(entry);
     }
     await saveHabitLogs(logs);
+  }
+
+  // --- Reminder Settings ---
+
+  Future<void> saveReminderSettings(Map<String, dynamic> settings) async {
+    await _authBox.put(_reminderSettingsKey, settings);
+  }
+
+  Map<String, dynamic> getReminderSettings() {
+    final raw = _openAuthBox?.get(_reminderSettingsKey);
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return {};
   }
 
   // --- Clear on Logout ---

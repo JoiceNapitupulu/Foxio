@@ -5,6 +5,7 @@ import 'package:foxio_mobile/domain/entities/habit_entity.dart';
 import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
+import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
 import 'package:foxio_mobile/presentation/widgets/user_avatar.dart';
@@ -195,5 +196,21 @@ void main() {
     await tester.tap(find.byTooltip('Bulan berikutnya'));
     await tester.pumpAndSettle();
     expect(find.text('Hari Ini'), findsOneWidget);
+  });
+
+  testWidgets('ProfileScreen renders Pengingat & Notifikasi controls cleanly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: ProfileScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Pengingat & Notifikasi'), findsOneWidget);
+    expect(find.text('Pengingat Harian Mini Fox'), findsOneWidget);
+    expect(find.text('Pengingat Deadline Task'), findsOneWidget);
+    expect(find.text('Tes Notifikasi'), findsOneWidget);
   });
 }

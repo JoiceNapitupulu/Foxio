@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/avatar_image_helper.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/reminder_provider.dart';
 import '../../widgets/cozy_button.dart';
 import '../../widgets/user_avatar.dart';
 
@@ -228,9 +229,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  Future<void> _pickDailyReminderTime(ReminderSettingsState reminder) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: reminder.dailyHour,
+        minute: reminder.dailyMinute,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await ref
+        .read(reminderProvider.notifier)
+        .updateDailyTime(picked.hour, picked.minute);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Jam pengingat harian diatur ke ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}',
+        ),
+        backgroundColor: AppColors.secondary,
+      ),
+    );
+  }
+
+  Future<void> _sendTestNotification() async {
+    final sent = await ref.read(reminderProvider.notifier).sendTestNotification();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sent
+              ? 'Notifikasi tes berhasil dikirim!'
+              : 'Izin notifikasi belum aktif di browser/perangkat ini.',
+        ),
+        backgroundColor: sent ? AppColors.secondary : AppColors.textSecondary,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final reminderState = ref.watch(reminderProvider);
+    final reminderNotifier = ref.read(reminderProvider.notifier);
     final user = authState.user;
     final busy = authState.isUpdatingAvatar || _isPickingImage;
 
@@ -305,7 +346,172 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              // Pengingat & Notifikasi Card
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.notifications_none_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Pengingat & Notifikasi',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontSize: 16.5),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pengingat Harian Mini Fox',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Check-in jam ',
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: reminderState.isBusy
+                                          ? null
+                                          : () => _pickDailyReminderTime(
+                                                reminderState,
+                                              ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.streakLight,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppColors.streak
+                                                .withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          reminderState.formattedTime,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: AppColors.textPrimary,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: reminderState.dailyReminderEnabled,
+                            activeThumbColor: Colors.white,
+                            activeTrackColor: AppColors.secondary,
+                            onChanged: reminderState.isBusy
+                                ? null
+                                : (val) =>
+                                    reminderNotifier.toggleDailyReminder(val),
+                          ),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pengingat Deadline Task',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Ingatkan 30 menit sebelum deadline task',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: reminderState.todoDeadlineReminderEnabled,
+                            activeThumbColor: Colors.white,
+                            activeTrackColor: AppColors.secondary,
+                            onChanged: reminderState.isBusy
+                                ? null
+                                : (val) => reminderNotifier
+                                    .toggleTodoDeadlineReminder(val),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed:
+                            reminderState.isBusy ? null : _sendTestNotification,
+                        icon: const Icon(
+                          Icons.notifications_active_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Tes Notifikasi'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primaryDark,
+                          backgroundColor: AppColors.primaryLight,
+                          side: BorderSide(
+                            color: AppColors.primary.withValues(alpha: 0.35),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               CozyButton(
                 label: 'Logout',
                 backgroundColor: AppColors.error,

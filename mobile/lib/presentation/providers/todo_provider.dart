@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/services/notification_service.dart';
 import '../../data/repositories/todo_repository_impl.dart';
 import '../../domain/entities/todo_entity.dart';
 import '../../domain/repositories/todo_repository.dart';
 import 'auth_provider.dart';
+import 'reminder_provider.dart';
 
 enum TodoFilter { all, active, completed }
 
@@ -137,6 +139,16 @@ class TodoNotifier extends Notifier<TodoState> {
     state = state.copyWith(filter: filter);
   }
 
+  Future<void> _syncTodoReminder(TodoEntity todo) async {
+    final notif = ref.read(notificationServiceProvider);
+    final enabled = ref.read(reminderProvider).todoDeadlineReminderEnabled;
+    if (enabled) {
+      await notif.scheduleTodoDeadlineReminder(todo);
+    } else {
+      await notif.cancelTodoDeadlineReminder(todo.id);
+    }
+  }
+
   Future<bool> addTodo({
     required String title,
     String? description,
@@ -150,6 +162,7 @@ class TodoNotifier extends Notifier<TodoState> {
         deadline: deadline,
       );
       state = state.copyWith(todos: _sorted([...state.todos, created]));
+      await _syncTodoReminder(created);
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: DioClient.parseErrorMessage(e));
@@ -174,6 +187,7 @@ class TodoNotifier extends Notifier<TodoState> {
       final updatedList =
           state.todos.map((t) => t.id == id ? updated : t).toList();
       state = state.copyWith(todos: _sorted(updatedList));
+      await _syncTodoReminder(updated);
       return true;
     } catch (e) {
       state = state.copyWith(errorMessage: DioClient.parseErrorMessage(e));
@@ -192,6 +206,7 @@ class TodoNotifier extends Notifier<TodoState> {
       final updatedList =
           state.todos.map((t) => t.id == todo.id ? result.todo : t).toList();
       state = state.copyWith(todos: _sorted(updatedList));
+      await _syncTodoReminder(result.todo);
 
       ref.read(authProvider.notifier).updatePointsAndLevel(
             totalPoints: result.totalPoints,
@@ -233,6 +248,7 @@ class TodoNotifier extends Notifier<TodoState> {
     );
     try {
       await _repo.deleteTodo(id);
+      await ref.read(notificationServiceProvider).cancelTodoDeadlineReminder(id);
     } catch (e) {
       state = state.copyWith(
         todos: previous,
