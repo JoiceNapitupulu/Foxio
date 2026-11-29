@@ -6,6 +6,7 @@ import 'package:foxio_mobile/domain/entities/todo_entity.dart';
 import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
+import 'package:foxio_mobile/presentation/screens/focus/focus_screen.dart';
 import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
@@ -264,5 +265,26 @@ void main() {
     expect(find.text('Kuliah'), findsOneWidget);
     expect(find.text('Tinggi'), findsOneWidget);
     expect(find.text('+10 pts'), findsOneWidget);
+  });
+
+  testWidgets('FocusScreen renders Pomodoro timer and switches presets',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: FocusScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Focus Timer'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('Fokus'), findsWidgets);
+    expect(find.text('Istirahat'), findsOneWidget);
+    expect(find.text('Mulai Fokus'), findsOneWidget);
+
+    await tester.tap(find.text('15 mnt'));
+    await tester.pump();
+    expect(find.text('15:00'), findsOneWidget);
   });
 }

@@ -51,6 +51,7 @@ dependencies:
   uuid: ^4.6.0
   model_viewer_plus: ^1.10.0
   image_picker: ^1.2.4
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -80,6 +81,7 @@ flutter:
     - assets/icons/
     - assets/models/
     - assets/fonts/
+    - assets/audio/
 
   fonts:
     - family: Inter

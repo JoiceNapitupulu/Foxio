@@ -12,6 +12,7 @@ class NotificationService {
 
   static const int dailyHabitNotificationId = 1001;
   static const int testNotificationId = 9001;
+  static const int focusCompleteNotificationId = 9002;
 
   static const String _dailyChannelId = 'foxio_daily_habits';
   static const String _dailyChannelName = 'Pengingat Harian';
@@ -91,6 +92,34 @@ class NotificationService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<void> showFocusCompleteNotification({
+    required bool isBreakFinished,
+  }) async {
+    await init();
+    try {
+      await _plugin.show(
+        id: focusCompleteNotificationId,
+        title: isBreakFinished
+            ? 'Waktu istirahat selesai!'
+            : 'Sesi fokus selesai! (+15 pts)',
+        body: isBreakFinished
+            ? 'Mini Fox siap menemani sesi fokus berikutnya.'
+            : 'Kerja bagus! Saatnya istirahat sejenak bersama Mini Fox.',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _generalChannelId,
+            _generalChannelName,
+            channelDescription: _generalChannelDesc,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+    } catch (_) {
+      // Ignore on unsupported targets or test bindings
     }
   }
 

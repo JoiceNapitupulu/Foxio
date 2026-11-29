@@ -55,6 +55,17 @@ class MainShellScreen extends StatelessWidget {
               ),
               NavigationDestination(
                 icon: Icon(
+                  Icons.timer_outlined,
+                  color: AppColors.textMuted,
+                ),
+                selectedIcon: Icon(
+                  Icons.timer_rounded,
+                  color: AppColors.primary,
+                ),
+                label: 'Focus',
+              ),
+              NavigationDestination(
+                icon: Icon(
                   Icons.calendar_today_outlined,
                   color: AppColors.textMuted,
                 ),

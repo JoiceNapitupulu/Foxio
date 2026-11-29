@@ -5,6 +5,7 @@ import '../../presentation/providers/auth_provider.dart';
 import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/register_screen.dart';
 import '../../presentation/screens/calendar/calendar_screen.dart';
+import '../../presentation/screens/focus/focus_screen.dart';
 import '../../presentation/screens/home/home_screen.dart';
 import '../../presentation/screens/home/main_shell_screen.dart';
 import '../../presentation/screens/profile/profile_screen.dart';
@@ -76,6 +77,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/focus',
+                builder: (context, state) => const FocusScreen(),
               ),
             ],
           ),

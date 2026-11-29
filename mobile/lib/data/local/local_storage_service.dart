@@ -11,6 +11,7 @@ class LocalStorageService {
   static const String _lastSyncedAtKey = 'last_synced_at';
   static const String _habitLogsKey = 'habit_logs_cache';
   static const String _reminderSettingsKey = 'reminder_settings';
+  static const String _focusStatsKey = 'focus_daily_stats';
 
   /// Inisialisasi Hive dan buka semua box utama sebelum runApp().
   static Future<void> init() async {
@@ -144,6 +145,34 @@ class LocalStorageService {
       return Map<String, dynamic>.from(raw);
     }
     return {};
+  }
+
+  // --- Focus Daily Stats ---
+
+  Future<void> saveFocusDailyStats({
+    required String dateKey,
+    required int sessions,
+    required int minutes,
+  }) async {
+    await _authBox.put(_focusStatsKey, {
+      'dateKey': dateKey,
+      'sessions': sessions,
+      'minutes': minutes,
+    });
+  }
+
+  ({int sessions, int minutes}) getFocusDailyStats(String dateKey) {
+    final raw = _openAuthBox?.get(_focusStatsKey);
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      if (map['dateKey'] == dateKey) {
+        return (
+          sessions: (map['sessions'] as num?)?.toInt() ?? 0,
+          minutes: (map['minutes'] as num?)?.toInt() ?? 0,
+        );
+      }
+    }
+    return (sessions: 0, minutes: 0);
   }
 
   // --- Clear on Logout ---
