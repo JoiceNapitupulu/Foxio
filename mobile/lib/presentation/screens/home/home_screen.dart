@@ -73,7 +73,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authProvider).user;
+    final authState = ref.watch(authProvider);
+    final user = authState.user;
+    final isLocalOnly = authState.isLocalOnly;
     final todoState = ref.watch(todoProvider);
     final todoNotifier = ref.read(todoProvider.notifier);
     final habitState = ref.watch(habitProvider);
@@ -165,55 +167,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // Compact Cloud Sync Pill
+                    // Compact Cloud Sync Pill (or Offline Local Pill)
                     Tooltip(
-                      message: totalUnsynced > 0
-                          ? '$totalUnsynced perubahan belum tersinkron'
-                          : 'Sinkronkan data',
+                      message: isLocalOnly
+                          ? 'Mode Offline Lokal'
+                          : (totalUnsynced > 0
+                              ? '$totalUnsynced perubahan belum tersinkron'
+                              : 'Sinkronkan data'),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(20),
-                        onTap: syncState.isSyncing ? null : _triggerManualSync,
+                        onTap: isLocalOnly
+                            ? () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Mode Offline Lokal — semua data tersimpan di perangkat ini.',
+                                    ),
+                                    backgroundColor: AppColors.secondary,
+                                  ),
+                                );
+                              }
+                            : (syncState.isSyncing ? null : _triggerManualSync),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: totalUnsynced > 0
-                                ? AppColors.info.withValues(alpha: 0.14)
-                                : AppColors.surface,
+                            color: isLocalOnly
+                                ? AppColors.secondaryLight
+                                : (totalUnsynced > 0
+                                    ? AppColors.info.withValues(alpha: 0.14)
+                                    : AppColors.surface),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: totalUnsynced > 0
-                                  ? AppColors.info.withValues(alpha: 0.45)
-                                  : AppColors.border,
+                              color: isLocalOnly
+                                  ? AppColors.secondary.withValues(alpha: 0.45)
+                                  : (totalUnsynced > 0
+                                      ? AppColors.info.withValues(alpha: 0.45)
+                                      : AppColors.border),
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              syncState.isSyncing
-                                  ? const SizedBox(
-                                      width: 15,
-                                      height: 15,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                          AppColors.info,
-                                        ),
-                                      ),
-                                    )
-                                  : Icon(
-                                      totalUnsynced > 0
-                                          ? Icons.cloud_upload_outlined
-                                          : Icons.sync_rounded,
-                                      size: 16,
-                                      color: totalUnsynced > 0
-                                          ? AppColors.info
-                                          : AppColors.textSecondary,
+                              if (isLocalOnly)
+                                const Icon(
+                                  Icons.offline_pin_outlined,
+                                  size: 16,
+                                  color: AppColors.secondary,
+                                )
+                              else if (syncState.isSyncing)
+                                const SizedBox(
+                                  width: 15,
+                                  height: 15,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      AppColors.info,
                                     ),
-                              if (totalUnsynced > 0) ...[
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  totalUnsynced > 0
+                                      ? Icons.cloud_upload_outlined
+                                      : Icons.sync_rounded,
+                                  size: 16,
+                                  color: totalUnsynced > 0
+                                      ? AppColors.info
+                                      : AppColors.textSecondary,
+                                ),
+                              if (!isLocalOnly && totalUnsynced > 0) ...[
                                 const SizedBox(width: 4),
                                 Text(
                                   '$totalUnsynced',

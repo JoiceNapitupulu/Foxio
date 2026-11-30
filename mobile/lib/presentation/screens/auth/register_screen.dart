@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/cozy_button.dart';
 import '../../widgets/cozy_error_banner.dart';
 import '../../widgets/cozy_text_field.dart';
+import '../../widgets/server_url_dialog.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -163,8 +164,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Sudah punya akun? ',
@@ -185,6 +187,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => ServerUrlDialog.show(context),
+                    icon: const Icon(Icons.dns_outlined, size: 16),
+                    label: const Text('Atur URL Server'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
                 ],
               ),

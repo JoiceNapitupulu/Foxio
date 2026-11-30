@@ -7,10 +7,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/avatar_image_helper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/reminder_provider.dart';
+import '../../providers/server_config_provider.dart';
 import '../../providers/shop_provider.dart';
 import '../../widgets/backup_export_sheet.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../widgets/cozy_button.dart';
+import '../../widgets/server_url_dialog.dart';
 import '../../widgets/user_avatar.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -340,6 +342,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final authState = ref.watch(authProvider);
     final reminderState = ref.watch(reminderProvider);
     final reminderNotifier = ref.read(reminderProvider.notifier);
+    final serverConfig = ref.watch(serverConfigProvider);
     final shopState = ref.watch(shopProvider);
     final badges = ref.watch(achievementsProvider);
     final user = authState.user;
@@ -409,10 +412,42 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        user?.email ?? '-',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
+                      if (authState.isLocalOnly)
+                        Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondaryLight,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.offline_pin_outlined,
+                                size: 14,
+                                color: AppColors.secondary,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Mode Offline Lokal',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.secondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Text(
+                          user?.email ?? '-',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
                       const SizedBox(height: 20),
                       Row(
                         children: [
@@ -692,27 +727,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      _SheetActionTile(
-                        icon: Icons.lock_reset_rounded,
-                        iconColor: AppColors.primary,
-                        iconBg: AppColors.primaryLight,
-                        title: 'Ganti Password',
-                        subtitle:
-                            'Perbarui password akun untuk keamanan tambahan',
-                        onTap: () async {
-                          final changed =
-                              await ChangePasswordDialog.show(context);
-                          if (changed == true && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Password berhasil diperbarui!'),
-                                backgroundColor: AppColors.secondary,
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 10),
+                      if (!authState.isLocalOnly) ...[
+                        _SheetActionTile(
+                          icon: Icons.lock_reset_rounded,
+                          iconColor: AppColors.primary,
+                          iconBg: AppColors.primaryLight,
+                          title: 'Ganti Password',
+                          subtitle:
+                              'Perbarui password akun untuk keamanan tambahan',
+                          onTap: () async {
+                            final changed =
+                                await ChangePasswordDialog.show(context);
+                            if (changed == true && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content:
+                                      Text('Password berhasil diperbarui!'),
+                                  backgroundColor: AppColors.secondary,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       _SheetActionTile(
                         icon: Icons.download_for_offline_outlined,
                         iconColor: AppColors.secondary,
@@ -722,16 +760,61 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             'Unduh atau salin backup JSON & rekap aktivitas',
                         onTap: () => BackupExportSheet.show(context),
                       ),
+                      const SizedBox(height: 10),
+                      _SheetActionTile(
+                        icon: Icons.dns_outlined,
+                        iconColor: AppColors.primaryDark,
+                        iconBg: AppColors.primaryLight,
+                        title: 'Pengaturan Server API',
+                        subtitle: serverConfig.effectiveBaseUrl,
+                        onTap: () => ServerUrlDialog.show(context),
+                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               CozyButton(
-                label: 'Logout',
+                label: authState.isLocalOnly
+                    ? 'Keluar Mode Offline'
+                    : 'Logout',
                 backgroundColor: AppColors.error,
                 onPressed: () async {
-                  await ref.read(authProvider.notifier).logout();
+                  if (!authState.isLocalOnly) {
+                    await ref.read(authProvider.notifier).logout();
+                    return;
+                  }
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      title: const Text('Keluar dari Mode Offline?'),
+                      content: const Text(
+                        'Data offline lokal di perangkat ini akan dibersihkan saat kembali ke layar Login. '
+                        'Pastikan kamu sudah membuat Export & Backup Data terlebih dahulu.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(false),
+                          child: const Text('Batal'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () => Navigator.of(ctx).pop(true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.error,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: const Text('Keluar'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirm == true) {
+                    await ref.read(authProvider.notifier).logout();
+                  }
                 },
               ),
             ],

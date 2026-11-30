@@ -32,5 +32,9 @@ abstract class AuthRepository {
 
   Future<Map<String, dynamic>?> fetchServerExport();
 
+  Future<UserEntity> enterLocalOnlyMode({String displayName = 'Fox Friend'});
+
+  bool isLocalOnlyMode();
+
   Future<void> logout();
 }

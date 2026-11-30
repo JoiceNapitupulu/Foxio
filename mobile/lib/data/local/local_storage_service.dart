@@ -14,6 +14,8 @@ class LocalStorageService {
   static const String _focusStatsKey = 'focus_daily_stats';
   static const String _onboardingSeenKey = 'onboarding_seen';
   static const String _shopStateKey = 'fox_shop_state';
+  static const String _localOnlyModeKey = 'local_only_mode';
+  static const String _serverBaseUrlKey = 'custom_server_base_url';
 
   /// Inisialisasi Hive dan buka semua box utama sebelum runApp().
   static Future<void> init() async {
@@ -222,10 +224,41 @@ class LocalStorageService {
     return (spentPoints: 0, unlockedIds: <String>[], equippedId: null);
   }
 
+  // --- Mode Offline & Custom Server URL ---
+
+  bool isLocalOnlyMode() {
+    return _openAuthBox?.get(_localOnlyModeKey) == true;
+  }
+
+  Future<void> setLocalOnlyMode(bool value) async {
+    if (_openAuthBox != null) {
+      await _authBox.put(_localOnlyModeKey, value);
+    }
+  }
+
+  String? getServerBaseUrl() {
+    final raw = _openAuthBox?.get(_serverBaseUrlKey);
+    if (raw is String && raw.trim().isNotEmpty) {
+      return raw.trim();
+    }
+    return null;
+  }
+
+  Future<void> saveServerBaseUrl(String? url) async {
+    if (_openAuthBox == null) return;
+    final clean = url?.trim();
+    if (clean == null || clean.isEmpty) {
+      await _authBox.delete(_serverBaseUrlKey);
+    } else {
+      await _authBox.put(_serverBaseUrlKey, clean);
+    }
+  }
+
   // --- Clear on Logout ---
 
   Future<void> clearAll() async {
     final seen = hasSeenOnboarding();
+    final savedServerUrl = getServerBaseUrl();
     await Future.wait([
       _authBox.clear(),
       todosBox.clear(),
@@ -233,6 +266,9 @@ class LocalStorageService {
     ]);
     if (seen) {
       await _authBox.put(_onboardingSeenKey, true);
+    }
+    if (savedServerUrl != null) {
+      await _authBox.put(_serverBaseUrlKey, savedServerUrl);
     }
   }
 }

@@ -12,6 +12,7 @@ class AuthState {
   final String? errorMessage;
   final bool isSubmitting;
   final bool isUpdatingAvatar;
+  final bool isLocalOnly;
 
   const AuthState({
     this.status = AuthStatus.initial,
@@ -19,6 +20,7 @@ class AuthState {
     this.errorMessage,
     this.isSubmitting = false,
     this.isUpdatingAvatar = false,
+    this.isLocalOnly = false,
   });
 
   AuthState copyWith({
@@ -27,6 +29,7 @@ class AuthState {
     String? errorMessage,
     bool? isSubmitting,
     bool? isUpdatingAvatar,
+    bool? isLocalOnly,
     bool clearError = false,
     bool clearUser = false,
   }) {
@@ -36,6 +39,7 @@ class AuthState {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isSubmitting: isSubmitting ?? this.isSubmitting,
       isUpdatingAvatar: isUpdatingAvatar ?? this.isUpdatingAvatar,
+      isLocalOnly: isLocalOnly ?? this.isLocalOnly,
     );
   }
 }
@@ -58,10 +62,15 @@ class AuthNotifier extends Notifier<AuthState> {
     state = state.copyWith(status: AuthStatus.loading, clearError: true);
     final user = await _repo.restoreSession();
     if (user != null) {
-      state = state.copyWith(status: AuthStatus.authenticated, user: user);
+      state = state.copyWith(
+        status: AuthStatus.authenticated,
+        user: user,
+        isLocalOnly: _repo.isLocalOnlyMode(),
+      );
     } else {
       state = state.copyWith(
         status: AuthStatus.unauthenticated,
+        isLocalOnly: false,
         clearUser: true,
       );
     }
@@ -78,6 +87,7 @@ class AuthNotifier extends Notifier<AuthState> {
         status: AuthStatus.authenticated,
         user: user,
         isSubmitting: false,
+        isLocalOnly: false,
       );
       return true;
     } catch (e) {
@@ -105,6 +115,7 @@ class AuthNotifier extends Notifier<AuthState> {
         status: AuthStatus.authenticated,
         user: user,
         isSubmitting: false,
+        isLocalOnly: false,
       );
       return true;
     } catch (e) {
@@ -114,6 +125,17 @@ class AuthNotifier extends Notifier<AuthState> {
       );
       return false;
     }
+  }
+
+  Future<void> continueOffline({String displayName = 'Fox Friend'}) async {
+    state = state.copyWith(isSubmitting: true, clearError: true);
+    final user = await _repo.enterLocalOnlyMode(displayName: displayName);
+    state = state.copyWith(
+      status: AuthStatus.authenticated,
+      user: user,
+      isSubmitting: false,
+      isLocalOnly: true,
+    );
   }
 
   Future<bool> updateAvatar({

@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/cozy_button.dart';
 import '../../widgets/cozy_error_banner.dart';
 import '../../widgets/cozy_text_field.dart';
+import '../../widgets/server_url_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -138,9 +139,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: authState.isSubmitting
+                          ? null
+                          : () => ref
+                              .read(authProvider.notifier)
+                              .continueOffline(),
+                      icon: const Icon(Icons.offline_bolt_outlined, size: 19),
+                      label: const Text('Lanjut Tanpa Akun (Mode Offline)'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        backgroundColor: AppColors.surface,
+                        side: const BorderSide(color: AppColors.border),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Belum punya akun? ',
@@ -161,6 +185,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => ServerUrlDialog.show(context),
+                    icon: const Icon(Icons.dns_outlined, size: 16),
+                    label: const Text('Atur URL Server'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
                 ],
               ),

@@ -9,6 +9,8 @@ import '../models/user_model.dart';
 import '../remote/auth_remote_datasource.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
+  static const String localUserId = 'local-fox-user';
+
   final AuthRemoteDataSource _remote;
   final SecureTokenStorage _secureStorage;
   final LocalStorageService _localStorage;
@@ -27,6 +29,7 @@ class AuthRepositoryImpl implements AuthRepository {
     final result = await _remote.login(
       LoginRequestModel(email: email, password: password),
     );
+    await _localStorage.setLocalOnlyMode(false);
     await _secureStorage.saveToken(result.token);
     await _secureStorage.saveUserJson(result.user.toJson(includeAvatar: false));
     await _localStorage.saveUserAvatar(
@@ -50,6 +53,7 @@ class AuthRepositoryImpl implements AuthRepository {
         displayName: displayName,
       ),
     );
+    await _localStorage.setLocalOnlyMode(false);
     await _secureStorage.saveToken(result.token);
     await _secureStorage.saveUserJson(result.user.toJson(includeAvatar: false));
     await _localStorage.saveUserAvatar(
@@ -103,7 +107,46 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  bool isLocalOnlyMode() => _localStorage.isLocalOnlyMode();
+
+  @override
+  Future<UserEntity> enterLocalOnlyMode({
+    String displayName = 'Fox Friend',
+  }) async {
+    await _secureStorage.deleteToken();
+    await _localStorage.setLocalOnlyMode(true);
+
+    final cachedJson = await _secureStorage.getUserJson();
+    if (cachedJson != null && cachedJson['id'] == localUserId) {
+      return _hydrateOfflineUser(cachedJson);
+    }
+
+    final cleanName =
+        displayName.trim().isEmpty ? 'Fox Friend' : displayName.trim();
+    final localModel = UserModel(
+      id: localUserId,
+      email: 'offline@local',
+      displayName: cleanName,
+      level: 1,
+      totalPoints: 0,
+    );
+    await _secureStorage.saveUserJson(
+      localModel.toJson(includeAvatar: false),
+    );
+    final localAvatar = _localStorage.getUserAvatar(localUserId);
+    return localModel.copyWith(avatarData: localAvatar);
+  }
+
+  @override
   Future<UserEntity?> restoreSession() async {
+    if (_localStorage.isLocalOnlyMode()) {
+      final cachedJson = await _secureStorage.getUserJson();
+      if (cachedJson != null) {
+        return _hydrateOfflineUser(cachedJson);
+      }
+      return enterLocalOnlyMode();
+    }
+
     final token = await _secureStorage.getToken();
     if (token == null || token.isEmpty) {
       return null;
@@ -150,6 +193,10 @@ class AuthRepositoryImpl implements AuthRepository {
       clearAvatar: clearAvatar || nextAvatar == null,
     );
 
+    if (_localStorage.isLocalOnlyMode()) {
+      return localUpdated;
+    }
+
     try {
       final remoteUpdated = await _remote.updateProfile(
         avatarData: nextAvatar,
@@ -179,6 +226,10 @@ class AuthRepositoryImpl implements AuthRepository {
     final localModel =
         UserModel.fromEntity(currentUser.copyWith(displayName: cleanName));
     await _secureStorage.saveUserJson(localModel.toJson(includeAvatar: false));
+
+    if (_localStorage.isLocalOnlyMode()) {
+      return localModel;
+    }
 
     try {
       final remoteUpdated = await _remote.updateProfile(displayName: cleanName);
@@ -210,6 +261,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Map<String, dynamic>?> fetchServerExport() async {
+    if (_localStorage.isLocalOnlyMode()) {
+      return null;
+    }
     try {
       return await _remote.exportAccountData();
     } catch (_) {

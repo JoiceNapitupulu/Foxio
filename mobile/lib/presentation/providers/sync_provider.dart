@@ -51,14 +51,17 @@ class SyncNotifier extends Notifier<SyncState> {
 
     ref.listen<AuthState>(authProvider, (prev, next) {
       if (prev?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+          next.status == AuthStatus.authenticated &&
+          !next.isLocalOnly) {
         Future.microtask(() => syncNow(silent: true));
       } else if (next.status == AuthStatus.unauthenticated) {
         state = const SyncState();
       }
     });
 
-    if (ref.read(authProvider).status == AuthStatus.authenticated) {
+    final authState = ref.read(authProvider);
+    if (authState.status == AuthStatus.authenticated &&
+        !authState.isLocalOnly) {
       Future.microtask(() => syncNow(silent: true));
     }
 
@@ -67,7 +70,8 @@ class SyncNotifier extends Notifier<SyncState> {
 
   Future<bool> syncNow({bool silent = false}) async {
     if (state.isSyncing) return false;
-    if (ref.read(authProvider).status != AuthStatus.authenticated) {
+    final authState = ref.read(authProvider);
+    if (authState.status != AuthStatus.authenticated || authState.isLocalOnly) {
       return false;
     }
 

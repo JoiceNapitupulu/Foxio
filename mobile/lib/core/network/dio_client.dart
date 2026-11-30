@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/local/local_storage_service.dart';
+import '../../presentation/providers/server_config_provider.dart';
 import '../constants/api_constants.dart';
 import '../storage/secure_token_storage.dart';
 import 'api_exception.dart';
@@ -26,9 +28,11 @@ class DioClient {
   DioClient({
     required SecureTokenStorage tokenStorage,
     VoidCallback? onUnauthorized,
+    String Function()? baseUrlResolver,
+    bool Function()? isLocalOnlyResolver,
   }) : dio = Dio(
           BaseOptions(
-            baseUrl: ApiConstants.baseUrl,
+            baseUrl: baseUrlResolver?.call() ?? ApiConstants.baseUrl,
             connectTimeout: const Duration(seconds: 10),
             receiveTimeout: const Duration(seconds: 15),
             headers: {
@@ -41,6 +45,8 @@ class DioClient {
       AuthInterceptor(
         tokenStorage: tokenStorage,
         onUnauthorized: onUnauthorized,
+        baseUrlResolver: baseUrlResolver,
+        isLocalOnlyResolver: isLocalOnlyResolver,
       ),
     );
   }
@@ -58,10 +64,13 @@ class DioClient {
 
 final dioClientProvider = Provider<DioClient>((ref) {
   final storage = ref.watch(secureTokenStorageProvider);
+  final localStorage = ref.read(localStorageServiceProvider);
   return DioClient(
     tokenStorage: storage,
     onUnauthorized: () {
       ref.read(unauthorizedEventProvider.notifier).notifyUnauthorized();
     },
+    baseUrlResolver: () => ref.read(serverConfigProvider).effectiveBaseUrl,
+    isLocalOnlyResolver: () => localStorage.isLocalOnlyMode(),
   );
 });

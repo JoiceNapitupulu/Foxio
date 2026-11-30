@@ -61,7 +61,19 @@ class StatsNotifier extends Notifier<StatsState> {
   }
 
   Future<void> loadStats() async {
-    if (ref.read(authProvider).status != AuthStatus.authenticated) return;
+    final authState = ref.read(authProvider);
+    if (authState.status != AuthStatus.authenticated) return;
+    if (authState.isLocalOnly) {
+      final fallback = _buildOfflineFallback();
+      state = state.copyWith(
+        overview: fallback.$1,
+        weekly: fallback.$2,
+        isLoading: false,
+        isOfflineData: true,
+        clearError: true,
+      );
+      return;
+    }
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {

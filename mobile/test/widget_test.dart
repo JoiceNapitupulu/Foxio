@@ -9,8 +9,10 @@ import 'package:foxio_mobile/domain/entities/todo_entity.dart';
 import 'package:foxio_mobile/domain/entities/user_entity.dart';
 import 'package:foxio_mobile/main.dart';
 import 'package:foxio_mobile/presentation/providers/focus_provider.dart';
+import 'package:foxio_mobile/presentation/providers/server_config_provider.dart';
 import 'package:foxio_mobile/presentation/providers/shop_provider.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
+import 'package:foxio_mobile/presentation/screens/auth/login_screen.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
 import 'package:foxio_mobile/presentation/screens/focus/focus_screen.dart';
 import 'package:foxio_mobile/presentation/screens/onboarding/onboarding_screen.dart';
@@ -20,6 +22,7 @@ import 'package:foxio_mobile/presentation/widgets/backup_export_sheet.dart';
 import 'package:foxio_mobile/presentation/widgets/change_password_dialog.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
+import 'package:foxio_mobile/presentation/widgets/server_url_dialog.dart';
 import 'package:foxio_mobile/presentation/widgets/todo_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/user_avatar.dart';
 import 'package:foxio_mobile/presentation/widgets/weekly_activity_chart.dart';
@@ -228,6 +231,7 @@ void main() {
     expect(find.text('Keamanan & Backup Data'), findsOneWidget);
     expect(find.text('Ganti Password'), findsOneWidget);
     expect(find.text('Export & Backup Data'), findsOneWidget);
+    expect(find.text('Pengaturan Server API'), findsOneWidget);
   });
 
   testWidgets('MiniFox3dCard displays sleepy state on streak break',
@@ -526,6 +530,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.textContaining('FOXIO - REKAP AKTIVITAS & BACKUP DATA'),
+      findsOneWidget,
+    );
+  });
+
+  test('ServerUrlHelper validates and normalizes URLs cleanly', () {
+    final autoApi = ServerUrlHelper.validateAndNormalize('https://foxio.me/');
+    expect(autoApi.error, isNull);
+    expect(autoApi.normalized, equals('https://foxio.me/api'));
+    expect(autoApi.isInsecureNonLocal, isFalse);
+
+    final insecure = ServerUrlHelper.validateAndNormalize('http://192.168.1.5:5188');
+    expect(insecure.error, isNull);
+    expect(insecure.normalized, equals('http://192.168.1.5:5188/api'));
+    expect(insecure.isInsecureNonLocal, isTrue);
+
+    final invalid = ServerUrlHelper.validateAndNormalize('ftp://example.com');
+    expect(invalid.error, isNotNull);
+
+    final reset = ServerUrlHelper.validateAndNormalize('   ');
+    expect(reset.error, isNull);
+    expect(reset.normalized, isEmpty);
+  });
+
+  testWidgets('LoginScreen shows offline mode option and server URL button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: LoginScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Lanjut Tanpa Akun (Mode Offline)'), findsOneWidget);
+    expect(find.text('Atur URL Server'), findsOneWidget);
+  });
+
+  testWidgets('ServerUrlDialog validates invalid URL and shows controls',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ServerUrlDialog(),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Pengaturan Server API'), findsOneWidget);
+    expect(find.text('Reset Default'), findsOneWidget);
+    expect(find.text('Simpan'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'not-a-valid-url');
+    await tester.tap(find.text('Simpan'));
+    await tester.pump();
+    expect(
+      find.text(
+        'URL harus diawali http:// atau https:// dengan alamat host valid.',
+      ),
       findsOneWidget,
     );
   });
