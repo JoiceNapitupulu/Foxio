@@ -182,6 +182,25 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await _repo.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return null;
+    } catch (e) {
+      return DioClient.parseErrorMessage(e);
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchServerExport() {
+    return _repo.fetchServerExport();
+  }
+
   Future<void> logout() async {
     await _repo.logout();
     state = const AuthState(status: AuthStatus.unauthenticated);

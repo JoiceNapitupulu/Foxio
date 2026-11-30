@@ -195,6 +195,29 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final token = await _remote.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    if (token != null && token.isNotEmpty) {
+      await _secureStorage.saveToken(token);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> fetchServerExport() async {
+    try {
+      return await _remote.exportAccountData();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<void> logout() async {
     await _secureStorage.clearAll();
     await _localStorage.clearAll();

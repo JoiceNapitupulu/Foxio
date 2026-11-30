@@ -38,3 +38,68 @@ public record UpdateProfileRequest(
     string? AvatarData,
     bool ClearAvatar = false
 );
+
+public record ChangePasswordRequest(
+    [Required] string CurrentPassword,
+    [Required][MinLength(6)][MaxLength(128)] string NewPassword
+);
+
+public record ChangePasswordResponse(
+    string Message,
+    string Token
+);
+
+public record ExportProfileDto(
+    Guid Id,
+    string Email,
+    string DisplayName,
+    int Level,
+    int TotalPoints,
+    DateTime CreatedAt
+);
+
+public record ExportSummaryDto(
+    int TotalTodos,
+    int CompletedTodos,
+    int TotalHabits,
+    int LongestStreak
+);
+
+public record ExportTodoDto(
+    Guid Id,
+    string Title,
+    string? Description,
+    string Category,
+    string Priority,
+    string? SubTasksJson,
+    bool IsCompleted,
+    DateTime? Deadline,
+    DateTime CreatedAt,
+    DateTime UpdatedAt
+);
+
+public record ExportHabitLogDto(
+    DateOnly Date,
+    bool IsCompleted
+);
+
+public record ExportHabitDto(
+    Guid Id,
+    string Title,
+    string Frequency,
+    int CurrentStreak,
+    int LongestStreak,
+    DateTime CreatedAt,
+    DateTime UpdatedAt,
+    List<ExportHabitLogDto> Logs
+);
+
+public record AccountExportResponse(
+    string App,
+    string Version,
+    DateTime ExportedAt,
+    ExportProfileDto Profile,
+    ExportSummaryDto Summary,
+    List<ExportTodoDto> Todos,
+    List<ExportHabitDto> Habits
+);

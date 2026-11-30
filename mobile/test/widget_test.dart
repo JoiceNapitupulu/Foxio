@@ -1,15 +1,23 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foxio_mobile/core/utils/backup_export_builder.dart';
 import 'package:foxio_mobile/data/models/stats_models.dart';
 import 'package:foxio_mobile/domain/entities/habit_entity.dart';
+import 'package:foxio_mobile/domain/entities/shop_models.dart';
 import 'package:foxio_mobile/domain/entities/todo_entity.dart';
+import 'package:foxio_mobile/domain/entities/user_entity.dart';
 import 'package:foxio_mobile/main.dart';
+import 'package:foxio_mobile/presentation/providers/focus_provider.dart';
+import 'package:foxio_mobile/presentation/providers/shop_provider.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
 import 'package:foxio_mobile/presentation/screens/focus/focus_screen.dart';
 import 'package:foxio_mobile/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
 import 'package:foxio_mobile/presentation/screens/shop/fox_shop_screen.dart';
+import 'package:foxio_mobile/presentation/widgets/backup_export_sheet.dart';
+import 'package:foxio_mobile/presentation/widgets/change_password_dialog.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
 import 'package:foxio_mobile/presentation/widgets/todo_item_card.dart';
@@ -217,6 +225,9 @@ void main() {
     expect(find.text('Pengingat Harian Mini Fox'), findsOneWidget);
     expect(find.text('Pengingat Deadline Task'), findsOneWidget);
     expect(find.text('Tes Notifikasi'), findsOneWidget);
+    expect(find.text('Keamanan & Backup Data'), findsOneWidget);
+    expect(find.text('Ganti Password'), findsOneWidget);
+    expect(find.text('Export & Backup Data'), findsOneWidget);
   });
 
   testWidgets('MiniFox3dCard displays sleepy state on streak break',
@@ -375,5 +386,147 @@ void main() {
 
     expect(find.text('Langkah Pertama'), findsOneWidget);
     expect(find.text('Kolektor Mini Fox'), findsOneWidget);
+  });
+
+  test('BackupExportBuilder builds valid JSON and Indonesian text summary', () {
+    final now = DateTime(2026, 11, 30, 9, 30);
+    const user = UserEntity(
+      id: 'user-1',
+      email: 'fox@foxio.app',
+      displayName: 'Budi',
+      level: 3,
+      totalPoints: 240,
+    );
+    final todos = [
+      TodoEntity(
+        id: 'todo-1',
+        title: 'Skripsi Bab 2',
+        category: 'Kuliah',
+        priority: TodoPriority.high,
+        subTasks: const [
+          SubTaskEntity(id: 'sub-1', title: 'Cari jurnal', isCompleted: true),
+        ],
+        isCompleted: false,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+    final habits = [
+      HabitEntity(
+        id: 'habit-1',
+        title: 'Baca 20 menit',
+        frequency: HabitFrequency.daily,
+        currentStreak: 4,
+        longestStreak: 7,
+        isCompletedToday: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+    const focusState = FocusState(
+      completedSessionsToday: 2,
+      totalFocusMinutesToday: 50,
+    );
+    const shopState = ShopState(
+      spentPoints: 50,
+      unlockedIds: {'glasses'},
+      equippedId: 'glasses',
+    );
+    const badges = [
+      AchievementBadge(
+        id: 'first_task',
+        title: 'Langkah Pertama',
+        description: 'Desc',
+        requirementLabel: '1 tugas selesai',
+        current: 1,
+        target: 1,
+        iconName: 'check',
+      ),
+    ];
+
+    final jsonStr = BackupExportBuilder.buildJsonBackup(
+      user: user,
+      todos: todos,
+      habits: habits,
+      focusState: focusState,
+      shopState: shopState,
+      badges: badges,
+      now: now,
+    );
+    final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+    expect(decoded['app'], equals('Foxio'));
+    expect((decoded['todos'] as List).length, equals(1));
+    expect((decoded['habits'] as List).length, equals(1));
+    expect((decoded['achievements'] as List).length, equals(1));
+
+    final summary = BackupExportBuilder.buildTextSummary(
+      user: user,
+      todos: todos,
+      habits: habits,
+      focusState: focusState,
+      shopState: shopState,
+      badges: badges,
+      now: now,
+    );
+    expect(summary, contains('FOXIO - REKAP AKTIVITAS & BACKUP DATA'));
+    expect(summary, contains('Skripsi Bab 2'));
+    expect(summary, contains('Baca 20 menit'));
+    expect(summary, contains('Langkah Pertama: TERBUKA'));
+  });
+
+  testWidgets('ChangePasswordDialog validates short and mismatched passwords',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ChangePasswordDialog(),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Ganti Password'), findsOneWidget);
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(3));
+
+    await tester.enterText(fields.at(0), 'oldpass');
+    await tester.enterText(fields.at(1), '123');
+    await tester.enterText(fields.at(2), '123');
+    await tester.tap(find.text('Simpan Password'));
+    await tester.pump();
+    expect(find.text('Password baru minimal 6 karakter.'), findsOneWidget);
+
+    await tester.enterText(fields.at(1), 'newpass123');
+    await tester.enterText(fields.at(2), 'different123');
+    await tester.tap(find.text('Simpan Password'));
+    await tester.pump();
+    expect(find.text('Konfirmasi password tidak cocok.'), findsOneWidget);
+  });
+
+  testWidgets('BackupExportSheet renders JSON and text formats and switches cleanly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: BackupExportSheet(),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Export & Backup Data'), findsOneWidget);
+    expect(find.text('Backup JSON'), findsOneWidget);
+    expect(find.text('Rekap Aktivitas'), findsOneWidget);
+    expect(find.text('Salin Data'), findsOneWidget);
+    expect(find.text('Unduh File'), findsOneWidget);
+
+    await tester.tap(find.text('Rekap Aktivitas'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('FOXIO - REKAP AKTIVITAS & BACKUP DATA'),
+      findsOneWidget,
+    );
   });
 }

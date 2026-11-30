@@ -158,4 +158,118 @@ public class AuthController : ControllerBase
             user.AvatarData
         ));
     }
+
+    [Authorize]
+    [HttpPut("password")]
+    public async Task<ActionResult<ChangePasswordResponse>> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { message = "User tidak ditemukan." });
+        }
+
+        if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            return BadRequest(new { message = "Password saat ini salah." });
+        }
+
+        if (request.CurrentPassword == request.NewPassword)
+        {
+            return BadRequest(new { message = "Password baru tidak boleh sama dengan password saat ini." });
+        }
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        await _context.SaveChangesAsync();
+
+        var token = _tokenService.GenerateToken(user);
+        return Ok(new ChangePasswordResponse("Password berhasil diperbarui.", token));
+    }
+
+    [Authorize]
+    [HttpGet("export")]
+    public async Task<ActionResult<AccountExportResponse>> ExportAccountData()
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { message = "User tidak ditemukan." });
+        }
+
+        var todos = await _context.Todos
+            .Where(t => t.UserId == userId && !t.IsDeleted)
+            .OrderBy(t => t.CreatedAt)
+            .Select(t => new ExportTodoDto(
+                t.Id,
+                t.Title,
+                t.Description,
+                t.Category,
+                t.Priority,
+                t.SubTasksJson,
+                t.IsCompleted,
+                t.Deadline,
+                t.CreatedAt,
+                t.UpdatedAt
+            ))
+            .ToListAsync();
+
+        var habits = await _context.Habits
+            .Include(h => h.Logs)
+            .Where(h => h.UserId == userId && !h.IsDeleted)
+            .OrderBy(h => h.CreatedAt)
+            .ToListAsync();
+
+        var habitDtos = habits
+            .Select(h => new ExportHabitDto(
+                h.Id,
+                h.Title,
+                h.Frequency,
+                h.CurrentStreak,
+                h.LongestStreak,
+                h.CreatedAt,
+                h.UpdatedAt,
+                h.Logs
+                    .Where(l => !l.IsDeleted && l.IsCompleted)
+                    .OrderBy(l => l.Date)
+                    .Select(l => new ExportHabitLogDto(l.Date, l.IsCompleted))
+                    .ToList()
+            ))
+            .ToList();
+
+        var summary = new ExportSummaryDto(
+            todos.Count,
+            todos.Count(t => t.IsCompleted),
+            habitDtos.Count,
+            habitDtos.Count > 0 ? habitDtos.Max(h => h.LongestStreak) : 0
+        );
+
+        return Ok(new AccountExportResponse(
+            "Foxio",
+            "1.0",
+            DateTime.UtcNow,
+            new ExportProfileDto(
+                user.Id,
+                user.Email,
+                user.DisplayName,
+                user.Level,
+                user.TotalPoints,
+                user.CreatedAt
+            ),
+            summary,
+            todos,
+            habitDtos
+        ));
+    }
 }

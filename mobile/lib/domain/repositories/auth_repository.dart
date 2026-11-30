@@ -25,5 +25,12 @@ abstract class AuthRepository {
     required String displayName,
   });
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
+  Future<Map<String, dynamic>?> fetchServerExport();
+
   Future<void> logout();
 }

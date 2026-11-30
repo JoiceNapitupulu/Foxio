@@ -8,6 +8,8 @@ import '../../../core/utils/avatar_image_helper.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/reminder_provider.dart';
 import '../../providers/shop_provider.dart';
+import '../../widgets/backup_export_sheet.dart';
+import '../../widgets/change_password_dialog.dart';
 import '../../widgets/cozy_button.dart';
 import '../../widgets/user_avatar.dart';
 
@@ -651,6 +653,74 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Keamanan & Backup Data Card
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.secondaryLight,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.shield_outlined,
+                              color: AppColors.secondary,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Keamanan & Backup Data',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontSize: 16.5),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _SheetActionTile(
+                        icon: Icons.lock_reset_rounded,
+                        iconColor: AppColors.primary,
+                        iconBg: AppColors.primaryLight,
+                        title: 'Ganti Password',
+                        subtitle:
+                            'Perbarui password akun untuk keamanan tambahan',
+                        onTap: () async {
+                          final changed =
+                              await ChangePasswordDialog.show(context);
+                          if (changed == true && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Password berhasil diperbarui!'),
+                                backgroundColor: AppColors.secondary,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      _SheetActionTile(
+                        icon: Icons.download_for_offline_outlined,
+                        iconColor: AppColors.secondary,
+                        iconBg: AppColors.secondaryLight,
+                        title: 'Export & Backup Data',
+                        subtitle:
+                            'Unduh atau salin backup JSON & rekap aktivitas',
+                        onTap: () => BackupExportSheet.show(context),
                       ),
                     ],
                   ),

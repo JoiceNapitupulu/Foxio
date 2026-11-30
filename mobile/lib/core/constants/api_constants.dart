@@ -22,6 +22,8 @@ class ApiConstants {
   static const String login = '/auth/login';
   static const String me = '/auth/me';
   static const String updateProfile = '/auth/profile';
+  static const String changePassword = '/auth/password';
+  static const String exportAccount = '/auth/export';
 
   // Todos Endpoints
   static const String todos = '/todos';

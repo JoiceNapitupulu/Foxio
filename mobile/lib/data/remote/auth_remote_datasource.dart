@@ -71,6 +71,34 @@ class AuthRemoteDataSource {
       throw ApiException.fromDioException(e);
     }
   }
+
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _client.dio.put(
+        ApiConstants.changePassword,
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      final map = Map<String, dynamic>.from(response.data as Map);
+      return map['token'] as String?;
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> exportAccountData() async {
+    try {
+      final response = await _client.dio.get(ApiConstants.exportAccount);
+      return Map<String, dynamic>.from(response.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
 }
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
