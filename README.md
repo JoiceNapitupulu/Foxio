@@ -4,6 +4,52 @@
 
 Foxio dapat dipakai **100% langsung di HP Android tanpa akun atau server** (*Mode Offline Lokal*), ataupun terhubung ke backend *self-hosted* kamu sendiri (dengan dukungan **SQLite** ringan maupun **SQL Server Express**).
 
+<p align="center">
+  <img src="docs/screenshots/hero_showcase.png" alt="Foxio App Showcase" width="100%" />
+</p>
+
+---
+
+## Tampilan Aplikasi
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/01_home.png" alt="Home & Mini Fox" width="220" /><br />
+      <strong>Home &amp; Mini Fox</strong><br />
+      <sub>Tasks, Habits &amp; Maskot 3D/2D</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/02_focus.png" alt="Focus Timer Pomodoro" width="220" /><br />
+      <strong>Focus Timer</strong><br />
+      <sub>Pomodoro 15/25/45 mnt + Chime</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/03_stats.png" alt="Stats & Growth" width="220" /><br />
+      <strong>Stats &amp; Growth</strong><br />
+      <sub>Level, Streak &amp; Grafik 7 Hari</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3">
+      <table>
+        <tr>
+          <td align="center" width="260">
+            <img src="docs/screenshots/04_shop.png" alt="Toko Aksesoris Mini Fox" width="220" /><br />
+            <strong>Toko Aksesoris &amp; Badges</strong><br />
+            <sub>4 Aksesoris 3D &amp; 7 Badges</sub>
+          </td>
+          <td align="center" width="260">
+            <img src="docs/screenshots/05_onboarding.png" alt="Onboarding 3 Slide" width="220" /><br />
+            <strong>Onboarding 3 Slide</strong><br />
+            <sub>Perkenalan Cozy Fox Paper</sub>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## Fitur Utama
