@@ -13,19 +13,15 @@ public interface ITokenService
 
 public class TokenService : ITokenService
 {
-    private readonly IConfiguration _config;
+    private readonly JwtSettings _jwtSettings;
 
-    public TokenService(IConfiguration config)
+    public TokenService(JwtSettings jwtSettings)
     {
-        _config = config;
+        _jwtSettings = jwtSettings;
     }
 
     public string GenerateToken(User user)
     {
-        var key = _config["Jwt:Key"] ?? "foxio_super_secret_jwt_key_2026_change_in_production!";
-        var issuer = _config["Jwt:Issuer"] ?? "FoxioAPI";
-        var audience = _config["Jwt:Audience"] ?? "FoxioClient";
-
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
@@ -33,15 +29,15 @@ public class TokenService : ITokenService
             new(ClaimTypes.Name, user.DisplayName)
         };
 
-        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddDays(30), // 30 days session for mobile
-            Issuer = issuer,
-            Audience = audience,
+            Issuer = _jwtSettings.Issuer,
+            Audience = _jwtSettings.Audience,
             SigningCredentials = credentials
         };
 

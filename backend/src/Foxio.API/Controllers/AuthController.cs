@@ -5,6 +5,7 @@ using Foxio.API.Entities;
 using Foxio.API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Foxio.API.Controllers;
@@ -23,6 +24,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> Register([FromBody] RegisterRequest request)
     {
         var emailNormalized = request.Email.Trim().ToLowerInvariant();
@@ -59,6 +61,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
     {
         var emailNormalized = request.Email.Trim().ToLowerInvariant();
@@ -161,6 +164,7 @@ public class AuthController : ControllerBase
 
     [Authorize]
     [HttpPut("password")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<ChangePasswordResponse>> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);

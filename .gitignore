@@ -22,3 +22,20 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local secrets & databases
+.foxio-dev-jwt.key
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+
+# Android release signing
+*.jks
+*.keystore
+mobile/android/key.properties
+
+# Blender backups & temporary exports
+*.blend1
+exports/
