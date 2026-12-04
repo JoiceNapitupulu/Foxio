@@ -12,6 +12,7 @@ class LocalStorageService {
   static const String _habitLogsKey = 'habit_logs_cache';
   static const String _reminderSettingsKey = 'reminder_settings';
   static const String _focusStatsKey = 'focus_daily_stats';
+  static const String _focusDurationsKey = 'focus_custom_durations';
   static const String _onboardingSeenKey = 'onboarding_seen';
   static const String _shopStateKey = 'fox_shop_state';
   static const String _localOnlyModeKey = 'local_only_mode';
@@ -48,11 +49,13 @@ class LocalStorageService {
   }
 
   Future<void> saveUser(Map<String, dynamic> userJson) async {
-    await _authBox.put(_userKey, userJson);
+    if (_openAuthBox == null) return;
+    await _authBox.put(_userKey, Map<String, dynamic>.from(userJson));
+    await _authBox.flush();
   }
 
   Map<String, dynamic>? getUser() {
-    final raw = _authBox.get(_userKey);
+    final raw = _openAuthBox?.get(_userKey);
     if (raw is Map) {
       return Map<String, dynamic>.from(raw);
     }
@@ -67,28 +70,32 @@ class LocalStorageService {
     String? avatarData, {
     bool isDirty = false,
   }) async {
+    if (_openAuthBox == null) return;
     if (avatarData == null || avatarData.trim().isEmpty) {
       await _authBox.delete(_avatarKey(userId));
     } else {
       await _authBox.put(_avatarKey(userId), avatarData.trim());
     }
     await _authBox.put(_avatarDirtyKey(userId), isDirty);
+    await _authBox.flush();
   }
 
   String? getUserAvatar(String userId) {
-    final raw = _authBox.get(_avatarKey(userId)) as String?;
+    final raw = _openAuthBox?.get(_avatarKey(userId)) as String?;
     if (raw == null || raw.trim().isEmpty) return null;
     return raw;
   }
 
   bool isUserAvatarDirty(String userId) {
-    return _authBox.get(_avatarDirtyKey(userId)) == true;
+    return _openAuthBox?.get(_avatarDirtyKey(userId)) == true;
   }
 
   // --- Sync Metadata ---
 
   Future<void> saveLastSyncedAt(DateTime timestamp) async {
+    if (_openAuthBox == null) return;
     await _authBox.put(_lastSyncedAtKey, timestamp.toUtc().toIso8601String());
+    await _authBox.flush();
   }
 
   DateTime? getLastSyncedAt() {
@@ -99,7 +106,9 @@ class LocalStorageService {
   // --- Habit Log History Cache (for Calendar & Stats) ---
 
   Future<void> saveHabitLogs(List<Map<String, dynamic>> logs) async {
+    if (_openAuthBox == null) return;
     await _authBox.put(_habitLogsKey, logs);
+    await _authBox.flush();
   }
 
   List<Map<String, dynamic>> getHabitLogs() {
@@ -140,7 +149,9 @@ class LocalStorageService {
   // --- Reminder Settings ---
 
   Future<void> saveReminderSettings(Map<String, dynamic> settings) async {
+    if (_openAuthBox == null) return;
     await _authBox.put(_reminderSettingsKey, settings);
+    await _authBox.flush();
   }
 
   Map<String, dynamic> getReminderSettings() {
@@ -158,11 +169,13 @@ class LocalStorageService {
     required int sessions,
     required int minutes,
   }) async {
+    if (_openAuthBox == null) return;
     await _authBox.put(_focusStatsKey, {
       'dateKey': dateKey,
       'sessions': sessions,
       'minutes': minutes,
     });
+    await _authBox.flush();
   }
 
   ({int sessions, int minutes}) getFocusDailyStats(String dateKey) {
@@ -179,6 +192,38 @@ class LocalStorageService {
     return (sessions: 0, minutes: 0);
   }
 
+  // --- Focus Custom Durations ---
+
+  Future<void> saveFocusDurations({
+    required int focusMinutes,
+    required int shortBreakMinutes,
+    required int longBreakMinutes,
+  }) async {
+    if (_openAuthBox == null) return;
+    await _authBox.put(_focusDurationsKey, {
+      'focusMinutes': focusMinutes.clamp(1, 180),
+      'shortBreakMinutes': shortBreakMinutes.clamp(1, 60),
+      'longBreakMinutes': longBreakMinutes.clamp(1, 90),
+    });
+    await _authBox.flush();
+  }
+
+  ({int focusMinutes, int shortBreakMinutes, int longBreakMinutes})
+  getFocusDurations() {
+    final raw = _openAuthBox?.get(_focusDurationsKey);
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      return (
+        focusMinutes: ((map['focusMinutes'] as num?)?.toInt() ?? 25).clamp(1, 180),
+        shortBreakMinutes:
+            ((map['shortBreakMinutes'] as num?)?.toInt() ?? 5).clamp(1, 60),
+        longBreakMinutes:
+            ((map['longBreakMinutes'] as num?)?.toInt() ?? 15).clamp(1, 90),
+      );
+    }
+    return (focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15);
+  }
+
   // --- Onboarding ---
 
   bool hasSeenOnboarding() {
@@ -188,6 +233,7 @@ class LocalStorageService {
   Future<void> setOnboardingSeen(bool value) async {
     if (_openAuthBox != null) {
       await _authBox.put(_onboardingSeenKey, value);
+      await _authBox.flush();
     }
   }
 
@@ -204,6 +250,7 @@ class LocalStorageService {
       'unlockedIds': unlockedIds,
       'equippedId': equippedId,
     });
+    await _authBox.flush();
   }
 
   ({int spentPoints, List<String> unlockedIds, String? equippedId})
@@ -233,6 +280,7 @@ class LocalStorageService {
   Future<void> setLocalOnlyMode(bool value) async {
     if (_openAuthBox != null) {
       await _authBox.put(_localOnlyModeKey, value);
+      await _authBox.flush();
     }
   }
 
@@ -252,6 +300,7 @@ class LocalStorageService {
     } else {
       await _authBox.put(_serverBaseUrlKey, clean);
     }
+    await _authBox.flush();
   }
 
   // --- Clear on Logout ---
@@ -270,6 +319,11 @@ class LocalStorageService {
     if (savedServerUrl != null) {
       await _authBox.put(_serverBaseUrlKey, savedServerUrl);
     }
+    await Future.wait([
+      _authBox.flush(),
+      todosBox.flush(),
+      habitsBox.flush(),
+    ]);
   }
 }
 

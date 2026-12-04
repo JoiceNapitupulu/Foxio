@@ -60,20 +60,24 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> checkAuthStatus() async {
     state = state.copyWith(status: AuthStatus.loading, clearError: true);
-    final user = await _repo.restoreSession();
-    if (user != null) {
-      state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: user,
-        isLocalOnly: _repo.isLocalOnlyMode(),
-      );
-    } else {
-      state = state.copyWith(
-        status: AuthStatus.unauthenticated,
-        isLocalOnly: false,
-        clearUser: true,
-      );
+    try {
+      final user = await _repo.restoreSession();
+      if (user != null) {
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+          isLocalOnly: _repo.isLocalOnlyMode(),
+        );
+        return;
+      }
+    } catch (_) {
+      // Fallback to unauthenticated when storage fails unexpectedly
     }
+    state = state.copyWith(
+      status: AuthStatus.unauthenticated,
+      isLocalOnly: false,
+      clearUser: true,
+    );
   }
 
   Future<bool> login({

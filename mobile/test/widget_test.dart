@@ -1,8 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foxio_mobile/core/utils/backup_export_builder.dart';
+import 'package:foxio_mobile/data/local/local_storage_service.dart';
+import 'package:foxio_mobile/data/local/todo_local_datasource.dart';
 import 'package:foxio_mobile/data/models/stats_models.dart';
+import 'package:foxio_mobile/data/models/todo_model.dart';
 import 'package:foxio_mobile/domain/entities/habit_entity.dart';
 import 'package:foxio_mobile/domain/entities/shop_models.dart';
 import 'package:foxio_mobile/domain/entities/todo_entity.dart';
@@ -13,15 +17,19 @@ import 'package:foxio_mobile/presentation/providers/server_config_provider.dart'
 import 'package:foxio_mobile/presentation/providers/shop_provider.dart';
 import 'package:foxio_mobile/presentation/providers/todo_provider.dart';
 import 'package:foxio_mobile/presentation/screens/auth/login_screen.dart';
+import 'package:foxio_mobile/presentation/screens/auth/register_screen.dart';
 import 'package:foxio_mobile/presentation/screens/calendar/calendar_screen.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:foxio_mobile/presentation/screens/focus/focus_screen.dart';
 import 'package:foxio_mobile/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:foxio_mobile/presentation/screens/profile/profile_screen.dart';
 import 'package:foxio_mobile/presentation/screens/shop/fox_shop_screen.dart';
 import 'package:foxio_mobile/presentation/widgets/backup_export_sheet.dart';
 import 'package:foxio_mobile/presentation/widgets/change_password_dialog.dart';
+import 'package:foxio_mobile/presentation/widgets/fox_tutorial_sheet.dart';
 import 'package:foxio_mobile/presentation/widgets/habit_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/minifox_3d_card.dart';
+import 'package:foxio_mobile/presentation/widgets/points_guide_badge.dart';
 import 'package:foxio_mobile/presentation/widgets/server_url_dialog.dart';
 import 'package:foxio_mobile/presentation/widgets/todo_item_card.dart';
 import 'package:foxio_mobile/presentation/widgets/user_avatar.dart';
@@ -592,5 +600,151 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('RegisterScreen shows offline mode option and server URL button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: RegisterScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Lanjut Tanpa Akun (Mode Offline)'), findsOneWidget);
+    expect(find.text('Atur URL Server'), findsOneWidget);
+  });
+
+  test('Offline mode user profile and todos persist across Hive close & reopen',
+      () async {
+    final tempDir = Directory.systemTemp.createTempSync('foxio_hive_test_');
+    try {
+      Hive.init(tempDir.path);
+      await Future.wait([
+        Hive.openBox(LocalStorageService.authBoxName),
+        Hive.openBox(LocalStorageService.todosBoxName),
+        Hive.openBox(LocalStorageService.habitsBoxName),
+      ]);
+
+      final storage = LocalStorageService();
+      final todoLocal = TodoLocalDataSource(storage);
+
+      await storage.setLocalOnlyMode(true);
+      await storage.saveUser({
+        'id': 'local-fox-user',
+        'email': 'offline@local',
+        'displayName': 'Jois',
+        'level': 2,
+        'totalPoints': 130,
+      });
+
+      final now = DateTime(2026, 12, 4, 14, 0);
+      await todoLocal.saveTodo(
+        TodoModel(
+          id: 'todo-offline-1',
+          title: 'Belajar offline Foxio',
+          createdAt: now,
+          updatedAt: now,
+          isSynced: false,
+        ),
+      );
+
+      await Hive.close();
+
+      Hive.init(tempDir.path);
+      await Future.wait([
+        Hive.openBox(LocalStorageService.authBoxName),
+        Hive.openBox(LocalStorageService.todosBoxName),
+        Hive.openBox(LocalStorageService.habitsBoxName),
+      ]);
+
+      final reopenedStorage = LocalStorageService();
+      final reopenedTodos = TodoLocalDataSource(reopenedStorage);
+
+      expect(reopenedStorage.isLocalOnlyMode(), isTrue);
+      final savedUser = reopenedStorage.getUser();
+      expect(savedUser, isNotNull);
+      expect(savedUser!['displayName'], equals('Jois'));
+      expect(savedUser['totalPoints'], equals(130));
+      expect(savedUser['level'], equals(2));
+
+      final todos = reopenedTodos.getActiveTodos();
+      expect(todos.length, equals(1));
+      expect(todos.first.title, equals('Belajar offline Foxio'));
+    } finally {
+      await Hive.close();
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    }
+  });
+
+  testWidgets('PointsGuideBadge opens floating reward guide on tap',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: PointsGuideBadge(label: 'Lv.2 · 120 pts'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Lv.2 · 120 pts'), findsOneWidget);
+    expect(find.text('Cara Tambah Poin & XP'), findsNothing);
+
+    await tester.tap(find.text('Lv.2 · 120 pts'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cara Tambah Poin & XP'), findsOneWidget);
+    expect(find.text('+10 pts'), findsOneWidget);
+    expect(find.text('+15 pts'), findsNWidgets(2));
+  });
+
+  testWidgets('FoxTutorialSheet renders 5 tutorial steps clearly',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: FoxTutorialSheet(),
+        ),
+      ),
+    );
+
+    expect(find.text('Panduan Cara Pakai Foxio'), findsOneWidget);
+    expect(find.text('1. Kelola Tugas & Sub-tasks'), findsOneWidget);
+    expect(find.text('3. Focus Timer (Pomodoro)'), findsOneWidget);
+  });
+
+  testWidgets('FocusScreen allows editing custom timer duration',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: FocusScreen(),
+        ),
+      ),
+    );
+
+    expect(find.text('Custom'), findsOneWidget);
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Atur Durasi Timer'), findsOneWidget);
+    final durationFields = find.byType(TextField);
+    expect(durationFields, findsNWidgets(3));
+
+    await tester.enterText(durationFields.at(0), '30');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('30:00'), findsOneWidget);
+    expect(find.text('Custom (30 mnt)'), findsOneWidget);
   });
 }

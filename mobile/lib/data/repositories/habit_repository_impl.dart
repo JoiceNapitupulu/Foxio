@@ -206,7 +206,9 @@ class HabitRepositoryImpl implements HabitRepository {
       loggedAt: now,
     );
 
-    final cachedUser = await _secureStorage.getUserJson() ?? <String, dynamic>{};
+    final cachedUser = _localStorage.getUser() ??
+        await _secureStorage.getUserJson() ??
+        <String, dynamic>{};
     final int oldPoints = (cachedUser['totalPoints'] as num?)?.toInt() ?? 0;
     final int oldLevel = (cachedUser['level'] as num?)?.toInt() ?? 1;
     final int newTotalPoints = math.max(0, oldPoints + pointsDelta);
@@ -261,10 +263,12 @@ class HabitRepositoryImpl implements HabitRepository {
   }
 
   Future<void> _updateCachedUserStats(int totalPoints, int level) async {
-    final cachedUser = await _secureStorage.getUserJson();
+    final cachedUser =
+        _localStorage.getUser() ?? await _secureStorage.getUserJson();
     if (cachedUser != null) {
       cachedUser['totalPoints'] = totalPoints;
       cachedUser['level'] = level;
+      await _localStorage.saveUser(cachedUser);
       await _secureStorage.saveUserJson(cachedUser);
     }
   }

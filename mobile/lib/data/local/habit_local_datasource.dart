@@ -45,6 +45,7 @@ class HabitLocalDataSource {
 
   Future<void> saveHabit(HabitModel habit) async {
     await _box.put(habit.id, habit.toJson());
+    await _box.flush();
   }
 
   Future<void> mergeRemoteHabits(List<HabitModel> remoteHabits) async {

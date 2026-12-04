@@ -11,9 +11,11 @@ import '../../providers/shop_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/todo_provider.dart';
 import '../../widgets/cozy_error_banner.dart';
+import '../../widgets/fox_tutorial_sheet.dart';
 import '../../widgets/habit_form_sheet.dart';
 import '../../widgets/habit_item_card.dart';
 import '../../widgets/minifox_3d_card.dart';
+import '../../widgets/points_guide_badge.dart';
 import '../../widgets/todo_form_sheet.dart';
 import '../../widgets/todo_item_card.dart';
 
@@ -257,40 +259,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    // Warm Honey Level & Points Pill
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.streakLight,
+                    const SizedBox(width: 6),
+                    Tooltip(
+                      message: 'Panduan Foxio',
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.streak.withValues(alpha: 0.45),
+                        onTap: () => FoxTutorialSheet.show(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: const Icon(
+                            Icons.help_outline_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: AppColors.streak,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Lv.${user?.level ?? 1} · ${user?.totalPoints ?? 0} pts',
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
-                                    ),
-                          ),
-                        ],
-                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    // Warm Honey Level & Points Pill (Hover/Tap untuk tutorial tambah poin)
+                    PointsGuideBadge(
+                      label:
+                          'Lv.${user?.level ?? 1} · ${user?.totalPoints ?? 0} pts',
+                      onOpenTutorial: () => FoxTutorialSheet.show(context),
                     ),
                   ],
                 ),

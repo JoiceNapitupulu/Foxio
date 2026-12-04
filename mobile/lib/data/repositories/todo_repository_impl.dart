@@ -4,6 +4,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/storage/secure_token_storage.dart';
 import '../../domain/entities/todo_entity.dart';
 import '../../domain/repositories/todo_repository.dart';
+import '../local/local_storage_service.dart';
 import '../local/todo_local_datasource.dart';
 import '../models/todo_model.dart';
 import '../remote/todo_remote_datasource.dart';
@@ -11,12 +12,18 @@ import '../remote/todo_remote_datasource.dart';
 class TodoRepositoryImpl implements TodoRepository {
   final TodoRemoteDataSource _remote;
   final TodoLocalDataSource _local;
+  final LocalStorageService _localStorage;
   final SecureTokenStorage _secureStorage;
 
   static const Uuid _uuid = Uuid();
   static const int _todoCompletionPoints = 10;
 
-  TodoRepositoryImpl(this._remote, this._local, this._secureStorage);
+  TodoRepositoryImpl(
+    this._remote,
+    this._local,
+    this._localStorage,
+    this._secureStorage,
+  );
 
   int _calculateLevel(int totalPoints) {
     if (totalPoints <= 100) return 1;
@@ -204,7 +211,9 @@ class TodoRepositoryImpl implements TodoRepository {
     );
     await _local.saveTodo(updated);
 
-    final cachedUser = await _secureStorage.getUserJson() ?? <String, dynamic>{};
+    final cachedUser = _localStorage.getUser() ??
+        await _secureStorage.getUserJson() ??
+        <String, dynamic>{};
     final int oldPoints = (cachedUser['totalPoints'] as num?)?.toInt() ?? 0;
     final int oldLevel = (cachedUser['level'] as num?)?.toInt() ?? 1;
     final int newTotalPoints = oldPoints + pointsEarned;
@@ -259,10 +268,12 @@ class TodoRepositoryImpl implements TodoRepository {
   }
 
   Future<void> _updateCachedUserStats(int totalPoints, int level) async {
-    final cachedUser = await _secureStorage.getUserJson();
+    final cachedUser =
+        _localStorage.getUser() ?? await _secureStorage.getUserJson();
     if (cachedUser != null) {
       cachedUser['totalPoints'] = totalPoints;
       cachedUser['level'] = level;
+      await _localStorage.saveUser(cachedUser);
       await _secureStorage.saveUserJson(cachedUser);
     }
   }
@@ -271,6 +282,7 @@ class TodoRepositoryImpl implements TodoRepository {
 final todoRepositoryProvider = Provider<TodoRepository>((ref) {
   final remote = ref.watch(todoRemoteDataSourceProvider);
   final local = ref.watch(todoLocalDataSourceProvider);
+  final localStorage = ref.watch(localStorageServiceProvider);
   final secureStorage = ref.watch(secureTokenStorageProvider);
-  return TodoRepositoryImpl(remote, local, secureStorage);
+  return TodoRepositoryImpl(remote, local, localStorage, secureStorage);
 });

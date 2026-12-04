@@ -28,6 +28,8 @@ enum FocusPhase {
 class FocusState {
   final FocusPhase phase;
   final int focusDurationMinutes;
+  final int shortBreakMinutes;
+  final int longBreakMinutes;
   final int totalSeconds;
   final int remainingSeconds;
   final bool isRunning;
@@ -41,6 +43,8 @@ class FocusState {
   const FocusState({
     this.phase = FocusPhase.focus,
     this.focusDurationMinutes = 25,
+    this.shortBreakMinutes = 5,
+    this.longBreakMinutes = 15,
     this.totalSeconds = 25 * 60,
     this.remainingSeconds = 25 * 60,
     this.isRunning = false,
@@ -67,6 +71,8 @@ class FocusState {
   FocusState copyWith({
     FocusPhase? phase,
     int? focusDurationMinutes,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
     int? totalSeconds,
     int? remainingSeconds,
     bool? isRunning,
@@ -82,6 +88,8 @@ class FocusState {
     return FocusState(
       phase: phase ?? this.phase,
       focusDurationMinutes: focusDurationMinutes ?? this.focusDurationMinutes,
+      shortBreakMinutes: shortBreakMinutes ?? this.shortBreakMinutes,
+      longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
       totalSeconds: totalSeconds ?? this.totalSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       isRunning: isRunning ?? this.isRunning,
@@ -112,23 +120,34 @@ class FocusNotifier extends Notifier<FocusState> {
     });
 
     final todayKey = HabitEntity.todayDateKey();
-    final savedStats =
-        ref.read(localStorageServiceProvider).getFocusDailyStats(todayKey);
+    final local = ref.read(localStorageServiceProvider);
+    final savedStats = local.getFocusDailyStats(todayKey);
+    final savedDurations = local.getFocusDurations();
 
     return FocusState(
+      focusDurationMinutes: savedDurations.focusMinutes,
+      shortBreakMinutes: savedDurations.shortBreakMinutes,
+      longBreakMinutes: savedDurations.longBreakMinutes,
+      totalSeconds: savedDurations.focusMinutes * 60,
+      remainingSeconds: savedDurations.focusMinutes * 60,
       completedSessionsToday: savedStats.sessions,
       totalFocusMinutesToday: savedStats.minutes,
     );
   }
 
-  int _durationSecondsFor(FocusPhase phase, int focusMinutes) {
+  int _durationSecondsFor(
+    FocusPhase phase, {
+    int? focusMinutes,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
+  }) {
     switch (phase) {
       case FocusPhase.focus:
-        return focusMinutes * 60;
+        return (focusMinutes ?? state.focusDurationMinutes) * 60;
       case FocusPhase.shortBreak:
-        return 5 * 60;
+        return (shortBreakMinutes ?? state.shortBreakMinutes) * 60;
       case FocusPhase.longBreak:
-        return 15 * 60;
+        return (longBreakMinutes ?? state.longBreakMinutes) * 60;
     }
   }
 
@@ -162,7 +181,7 @@ class FocusNotifier extends Notifier<FocusState> {
 
   void reset() {
     _timer?.cancel();
-    final full = _durationSecondsFor(state.phase, state.focusDurationMinutes);
+    final full = _durationSecondsFor(state.phase);
     state = state.copyWith(
       isRunning: false,
       totalSeconds: full,
@@ -173,7 +192,7 @@ class FocusNotifier extends Notifier<FocusState> {
 
   void switchPhase(FocusPhase phase) {
     _timer?.cancel();
-    final full = _durationSecondsFor(phase, state.focusDurationMinutes);
+    final full = _durationSecondsFor(phase);
     state = state.copyWith(
       phase: phase,
       isRunning: false,
@@ -185,13 +204,60 @@ class FocusNotifier extends Notifier<FocusState> {
 
   void setFocusMinutes(int minutes) {
     if (state.isRunning) return;
-    final full = _durationSecondsFor(state.phase, minutes);
+    final cleanFocus = minutes.clamp(1, 180);
+    final full = _durationSecondsFor(
+      state.phase,
+      focusMinutes: cleanFocus,
+    );
     state = state.copyWith(
-      focusDurationMinutes: minutes,
+      focusDurationMinutes: cleanFocus,
       totalSeconds: state.phase == FocusPhase.focus ? full : state.totalSeconds,
       remainingSeconds:
           state.phase == FocusPhase.focus ? full : state.remainingSeconds,
       clearBanner: true,
+    );
+    unawaited(
+      ref.read(localStorageServiceProvider).saveFocusDurations(
+            focusMinutes: cleanFocus,
+            shortBreakMinutes: state.shortBreakMinutes,
+            longBreakMinutes: state.longBreakMinutes,
+          ),
+    );
+  }
+
+  void setCustomDurations({
+    required int focusMinutes,
+    required int shortBreakMinutes,
+    required int longBreakMinutes,
+  }) {
+    final cleanFocus = focusMinutes.clamp(1, 180);
+    final cleanShort = shortBreakMinutes.clamp(1, 60);
+    final cleanLong = longBreakMinutes.clamp(1, 90);
+
+    _timer?.cancel();
+    final full = _durationSecondsFor(
+      state.phase,
+      focusMinutes: cleanFocus,
+      shortBreakMinutes: cleanShort,
+      longBreakMinutes: cleanLong,
+    );
+
+    state = state.copyWith(
+      focusDurationMinutes: cleanFocus,
+      shortBreakMinutes: cleanShort,
+      longBreakMinutes: cleanLong,
+      isRunning: false,
+      totalSeconds: full,
+      remainingSeconds: full,
+      clearBanner: true,
+    );
+
+    unawaited(
+      ref.read(localStorageServiceProvider).saveFocusDurations(
+            focusMinutes: cleanFocus,
+            shortBreakMinutes: cleanShort,
+            longBreakMinutes: cleanLong,
+          ),
     );
   }
 
@@ -216,7 +282,7 @@ class FocusNotifier extends Notifier<FocusState> {
     final nextPhase = state.phase == FocusPhase.focus
         ? FocusPhase.shortBreak
         : FocusPhase.focus;
-    final full = _durationSecondsFor(nextPhase, state.focusDurationMinutes);
+    final full = _durationSecondsFor(nextPhase);
     state = state.copyWith(
       phase: nextPhase,
       isRunning: false,
@@ -268,11 +334,13 @@ class FocusNotifier extends Notifier<FocusState> {
               level: newLevel,
             );
         try {
+          final localStorage = ref.read(localStorageServiceProvider);
           final secure = ref.read(secureTokenStorageProvider);
-          final cached = await secure.getUserJson();
+          final cached = localStorage.getUser() ?? await secure.getUserJson();
           if (cached != null) {
             cached['totalPoints'] = newPoints;
             cached['level'] = newLevel;
+            await localStorage.saveUser(cached);
             await secure.saveUserJson(cached);
           }
         } catch (_) {
@@ -287,8 +355,7 @@ class FocusNotifier extends Notifier<FocusState> {
       final nextPhase = (newSessions % 4 == 0)
           ? FocusPhase.longBreak
           : FocusPhase.shortBreak;
-      final nextSecs =
-          _durationSecondsFor(nextPhase, state.focusDurationMinutes);
+      final nextSecs = _durationSecondsFor(nextPhase);
 
       state = state.copyWith(
         phase: nextPhase,
@@ -306,8 +373,7 @@ class FocusNotifier extends Notifier<FocusState> {
             .showFocusCompleteNotification(isBreakFinished: true),
       );
 
-      final nextSecs =
-          _durationSecondsFor(FocusPhase.focus, state.focusDurationMinutes);
+      final nextSecs = _durationSecondsFor(FocusPhase.focus);
       state = state.copyWith(
         phase: FocusPhase.focus,
         isRunning: false,

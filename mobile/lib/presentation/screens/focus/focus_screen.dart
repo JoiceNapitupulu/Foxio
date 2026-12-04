@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_assets.dart';
@@ -9,6 +10,30 @@ import '../../providers/todo_provider.dart';
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
+
+  Future<void> _showEditDurationDialog(
+    BuildContext context,
+    WidgetRef ref,
+    FocusState state,
+  ) async {
+    final result = await showDialog<
+        ({int focus, int shortBreak, int longBreak})>(
+      context: context,
+      builder: (_) => _DurationEditorDialog(
+        initialFocus: state.focusDurationMinutes,
+        initialShortBreak: state.shortBreakMinutes,
+        initialLongBreak: state.longBreakMinutes,
+      ),
+    );
+
+    if (result != null) {
+      ref.read(focusProvider.notifier).setCustomDurations(
+            focusMinutes: result.focus,
+            shortBreakMinutes: result.shortBreak,
+            longBreakMinutes: result.longBreak,
+          );
+    }
+  }
 
   Future<void> _showTaskPicker(
     BuildContext context,
@@ -186,6 +211,15 @@ class FocusScreen extends ConsumerWidget {
         title: const Text('Focus Timer'),
         actions: [
           IconButton(
+            tooltip: 'Atur durasi timer',
+            onPressed: () =>
+                _showEditDurationDialog(context, ref, focusState),
+            icon: const Icon(
+              Icons.tune_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          IconButton(
             tooltip: 'Tes Suara Chime',
             onPressed: () async {
               final ok = await focusNotifier.testChime();
@@ -361,26 +395,62 @@ class FocusScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  focusState.formattedTime,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .displayLarge
-                                      ?.copyWith(
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w800,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: focusState.isRunning
+                                      ? null
+                                      : () => _showEditDurationDialog(
+                                            context,
+                                            ref,
+                                            focusState,
+                                          ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 2,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          focusState.formattedTime,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .displayLarge
+                                              ?.copyWith(
+                                            fontSize: 34,
+                                            fontWeight: FontWeight.w800,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              focusState.isRunning
+                                                  ? (isFocusPhase
+                                                      ? 'Mini Fox ikut fokus...'
+                                                      : 'Istirahat tenang...')
+                                                  : '${focusState.phase.label} · Ubah',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall,
+                                            ),
+                                            if (!focusState.isRunning) ...[
+                                              const SizedBox(width: 3),
+                                              const Icon(
+                                                Icons.edit_outlined,
+                                                size: 12,
+                                                color: AppColors.textMuted,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  focusState.isRunning
-                                      ? (isFocusPhase
-                                          ? 'Mini Fox ikut fokus...'
-                                          : 'Istirahat tenang...')
-                                      : focusState.phase.label,
-                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
                             ),
@@ -388,56 +458,146 @@ class FocusScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      if (isFocusPhase && !focusState.isRunning) ...[
+                      if (!focusState.isRunning) ...[
                         const SizedBox(height: 18),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [15, 25, 45].map((mins) {
-                            final selected =
-                                focusState.focusDurationMinutes == mins;
-                            return Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 5),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
-                                onTap: () =>
-                                    focusNotifier.setFocusMinutes(mins),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? AppColors.primaryLight
-                                        : AppColors.background,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
+                        if (isFocusPhase)
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              ...[15, 25, 45].map((mins) {
+                                final selected =
+                                    focusState.focusDurationMinutes == mins;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () =>
+                                      focusNotifier.setFocusMinutes(mins),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
                                       color: selected
-                                          ? AppColors.primary
-                                          : AppColors.border,
-                                      width: selected ? 1.4 : 1,
+                                          ? AppColors.primaryLight
+                                          : AppColors.background,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: selected
+                                            ? AppColors.primary
+                                            : AppColors.border,
+                                        width: selected ? 1.4 : 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '$mins mnt',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: selected
+                                                ? AppColors.primaryDark
+                                                : AppColors.textSecondary,
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w600,
+                                          ),
                                     ),
                                   ),
-                                  child: Text(
-                                    '$mins mnt',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: selected
-                                              ? AppColors.primaryDark
-                                              : AppColors.textSecondary,
-                                          fontWeight: selected
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
+                                );
+                              }),
+                              Builder(
+                                builder: (context) {
+                                  final isCustom = ![15, 25, 45]
+                                      .contains(focusState.focusDurationMinutes);
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () => _showEditDurationDialog(
+                                      context,
+                                      ref,
+                                      focusState,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isCustom
+                                            ? AppColors.primaryLight
+                                            : AppColors.background,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: isCustom
+                                              ? AppColors.primary
+                                              : AppColors.border,
+                                          width: isCustom ? 1.4 : 1,
                                         ),
-                                  ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.tune_rounded,
+                                            size: 14,
+                                            color: isCustom
+                                                ? AppColors.primaryDark
+                                                : AppColors.textSecondary,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            isCustom
+                                                ? 'Custom (${focusState.focusDurationMinutes} mnt)'
+                                                : 'Custom',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: isCustom
+                                                      ? AppColors.primaryDark
+                                                      : AppColors.textSecondary,
+                                                  fontWeight: isCustom
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w600,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          )
+                        else
+                          Center(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _showEditDurationDialog(
+                                context,
+                                ref,
+                                focusState,
+                              ),
+                              icon: const Icon(Icons.tune_rounded, size: 15),
+                              label: Text(
+                                'Ubah Durasi (${focusState.phase == FocusPhase.shortBreak ? focusState.shortBreakMinutes : focusState.longBreakMinutes} mnt)',
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.secondary,
+                                side: BorderSide(
+                                  color: AppColors.secondary
+                                      .withValues(alpha: 0.45),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
-                            );
-                          }).toList(),
-                        ),
+                            ),
+                          ),
                       ],
 
                       const SizedBox(height: 22),
@@ -633,6 +793,256 @@ class FocusScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DurationEditorDialog extends StatefulWidget {
+  final int initialFocus;
+  final int initialShortBreak;
+  final int initialLongBreak;
+
+  const _DurationEditorDialog({
+    required this.initialFocus,
+    required this.initialShortBreak,
+    required this.initialLongBreak,
+  });
+
+  @override
+  State<_DurationEditorDialog> createState() => _DurationEditorDialogState();
+}
+
+class _DurationEditorDialogState extends State<_DurationEditorDialog> {
+  late final TextEditingController _focusCtrl;
+  late final TextEditingController _shortCtrl;
+  late final TextEditingController _longCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusCtrl = TextEditingController(text: '${widget.initialFocus}');
+    _shortCtrl = TextEditingController(text: '${widget.initialShortBreak}');
+    _longCtrl = TextEditingController(text: '${widget.initialLongBreak}');
+  }
+
+  @override
+  void dispose() {
+    _focusCtrl.dispose();
+    _shortCtrl.dispose();
+    _longCtrl.dispose();
+    super.dispose();
+  }
+
+  int _readClamped(TextEditingController ctrl, int fallback, int min, int max) {
+    final parsed = int.tryParse(ctrl.text.trim()) ?? fallback;
+    return parsed.clamp(min, max);
+  }
+
+  void _stepValue(
+    TextEditingController ctrl,
+    int delta,
+    int fallback,
+    int min,
+    int max,
+  ) {
+    final next = (_readClamped(ctrl, fallback, min, max) + delta).clamp(min, max);
+    setState(() {
+      ctrl.text = '$next';
+    });
+  }
+
+  void _resetDefaults() {
+    setState(() {
+      _focusCtrl.text = '25';
+      _shortCtrl.text = '5';
+      _longCtrl.text = '15';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.tune_rounded,
+              color: AppColors.primary,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Atur Durasi Timer',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Sesuaikan durasi dalam menit untuk setiap fase Pomodoro.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            _DurationInputRow(
+              label: 'Fokus',
+              hintRange: '1–180 mnt',
+              controller: _focusCtrl,
+              onDecrement: () => _stepValue(_focusCtrl, -5, 25, 1, 180),
+              onIncrement: () => _stepValue(_focusCtrl, 5, 25, 1, 180),
+            ),
+            const SizedBox(height: 10),
+            _DurationInputRow(
+              label: 'Istirahat',
+              hintRange: '1–60 mnt',
+              controller: _shortCtrl,
+              onDecrement: () => _stepValue(_shortCtrl, -1, 5, 1, 60),
+              onIncrement: () => _stepValue(_shortCtrl, 1, 5, 1, 60),
+            ),
+            const SizedBox(height: 10),
+            _DurationInputRow(
+              label: 'Rehat Panjang',
+              hintRange: '1–90 mnt',
+              controller: _longCtrl,
+              onDecrement: () => _stepValue(_longCtrl, -5, 15, 1, 90),
+              onIncrement: () => _stepValue(_longCtrl, 5, 15, 1, 90),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _resetDefaults,
+          child: const Text('Default'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            Navigator.of(context).pop((
+              focus: _readClamped(_focusCtrl, widget.initialFocus, 1, 180),
+              shortBreak:
+                  _readClamped(_shortCtrl, widget.initialShortBreak, 1, 60),
+              longBreak:
+                  _readClamped(_longCtrl, widget.initialLongBreak, 1, 90),
+            ));
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _DurationInputRow extends StatelessWidget {
+  final String label;
+  final String hintRange;
+  final TextEditingController controller;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
+
+  const _DurationInputRow({
+    required this.label,
+    required this.hintRange,
+    required this.controller,
+    required this.onDecrement,
+    required this.onIncrement,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  hintRange,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDecrement,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
+            color: AppColors.textSecondary,
+          ),
+          SizedBox(
+            width: 52,
+            child: TextField(
+              controller: controller,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 8,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: onIncrement,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+            color: AppColors.primary,
+          ),
+        ],
       ),
     );
   }

@@ -12,6 +12,7 @@ import '../../providers/shop_provider.dart';
 import '../../widgets/backup_export_sheet.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../widgets/cozy_button.dart';
+import '../../widgets/fox_tutorial_sheet.dart';
 import '../../widgets/server_url_dialog.dart';
 import '../../widgets/user_avatar.dart';
 
@@ -759,6 +760,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         subtitle:
                             'Unduh atau salin backup JSON & rekap aktivitas',
                         onTap: () => BackupExportSheet.show(context),
+                      ),
+                      const SizedBox(height: 10),
+                      _SheetActionTile(
+                        icon: Icons.menu_book_rounded,
+                        iconColor: AppColors.streak,
+                        iconBg: AppColors.streakLight,
+                        title: 'Panduan & Cara Pakai Foxio',
+                        subtitle: 'Tutorial fitur dan cara mengumpulkan poin',
+                        onTap: () => FoxTutorialSheet.show(context),
                       ),
                       const SizedBox(height: 10),
                       _SheetActionTile(

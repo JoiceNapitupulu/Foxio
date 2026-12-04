@@ -31,7 +31,9 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     await _localStorage.setLocalOnlyMode(false);
     await _secureStorage.saveToken(result.token);
-    await _secureStorage.saveUserJson(result.user.toJson(includeAvatar: false));
+    final userJson = result.user.toJson(includeAvatar: false);
+    await _localStorage.saveUser(userJson);
+    await _secureStorage.saveUserJson(userJson);
     await _localStorage.saveUserAvatar(
       result.user.id,
       result.user.avatarData,
@@ -55,7 +57,9 @@ class AuthRepositoryImpl implements AuthRepository {
     );
     await _localStorage.setLocalOnlyMode(false);
     await _secureStorage.saveToken(result.token);
-    await _secureStorage.saveUserJson(result.user.toJson(includeAvatar: false));
+    final userJson = result.user.toJson(includeAvatar: false);
+    await _localStorage.saveUser(userJson);
+    await _secureStorage.saveUserJson(userJson);
     await _localStorage.saveUserAvatar(
       result.user.id,
       result.user.avatarData,
@@ -116,8 +120,11 @@ class AuthRepositoryImpl implements AuthRepository {
     await _secureStorage.deleteToken();
     await _localStorage.setLocalOnlyMode(true);
 
-    final cachedJson = await _secureStorage.getUserJson();
+    final cachedJson =
+        _localStorage.getUser() ?? await _secureStorage.getUserJson();
     if (cachedJson != null && cachedJson['id'] == localUserId) {
+      await _localStorage.saveUser(cachedJson);
+      await _secureStorage.saveUserJson(cachedJson);
       return _hydrateOfflineUser(cachedJson);
     }
 
@@ -130,9 +137,9 @@ class AuthRepositoryImpl implements AuthRepository {
       level: 1,
       totalPoints: 0,
     );
-    await _secureStorage.saveUserJson(
-      localModel.toJson(includeAvatar: false),
-    );
+    final userJson = localModel.toJson(includeAvatar: false);
+    await _localStorage.saveUser(userJson);
+    await _secureStorage.saveUserJson(userJson);
     final localAvatar = _localStorage.getUserAvatar(localUserId);
     return localModel.copyWith(avatarData: localAvatar);
   }
@@ -140,8 +147,10 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<UserEntity?> restoreSession() async {
     if (_localStorage.isLocalOnlyMode()) {
-      final cachedJson = await _secureStorage.getUserJson();
+      final cachedJson =
+          _localStorage.getUser() ?? await _secureStorage.getUserJson();
       if (cachedJson != null) {
+        await _localStorage.saveUser(cachedJson);
         return _hydrateOfflineUser(cachedJson);
       }
       return enterLocalOnlyMode();
@@ -152,10 +161,13 @@ class AuthRepositoryImpl implements AuthRepository {
       return null;
     }
 
-    final cachedJson = await _secureStorage.getUserJson();
+    final cachedJson =
+        await _secureStorage.getUserJson() ?? _localStorage.getUser();
     try {
       final user = await _remote.getCurrentUser();
-      await _secureStorage.saveUserJson(user.toJson(includeAvatar: false));
+      final userJson = user.toJson(includeAvatar: false);
+      await _localStorage.saveUser(userJson);
+      await _secureStorage.saveUserJson(userJson);
       return await _syncAvatarWithLocal(user);
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
@@ -225,7 +237,9 @@ class AuthRepositoryImpl implements AuthRepository {
     final cleanName = displayName.trim();
     final localModel =
         UserModel.fromEntity(currentUser.copyWith(displayName: cleanName));
-    await _secureStorage.saveUserJson(localModel.toJson(includeAvatar: false));
+    final localJson = localModel.toJson(includeAvatar: false);
+    await _localStorage.saveUser(localJson);
+    await _secureStorage.saveUserJson(localJson);
 
     if (_localStorage.isLocalOnlyMode()) {
       return localModel;
@@ -236,9 +250,10 @@ class AuthRepositoryImpl implements AuthRepository {
       final hydrated = remoteUpdated.copyWith(
         avatarData: currentUser.avatarData ?? remoteUpdated.avatarData,
       );
-      await _secureStorage.saveUserJson(
-        UserModel.fromEntity(hydrated).toJson(includeAvatar: false),
-      );
+      final hydratedJson =
+          UserModel.fromEntity(hydrated).toJson(includeAvatar: false);
+      await _localStorage.saveUser(hydratedJson);
+      await _secureStorage.saveUserJson(hydratedJson);
       return hydrated;
     } catch (_) {
       return localModel;

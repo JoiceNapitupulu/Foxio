@@ -5,6 +5,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/shop_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/shop_provider.dart';
+import '../../widgets/fox_tutorial_sheet.dart';
+import '../../widgets/points_guide_badge.dart';
 
 class FoxShopScreen extends ConsumerStatefulWidget {
   const FoxShopScreen({super.key});
@@ -36,34 +38,14 @@ class _FoxShopScreenState extends ConsumerState<FoxShopScreen> {
         backgroundColor: AppColors.background,
         elevation: 0,
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.streakLight,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.streak.withValues(alpha: 0.45),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: PointsGuideBadge(
+                label: '$availablePoints pt',
+                icon: Icons.stars_rounded,
+                onOpenTutorial: () => FoxTutorialSheet.show(context),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.stars_rounded,
-                  size: 16,
-                  color: AppColors.streak,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '$availablePoints pt',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ],
             ),
           ),
         ],

@@ -52,6 +52,7 @@ class TodoLocalDataSource {
 
   Future<void> saveTodo(TodoModel todo) async {
     await _box.put(todo.id, todo.toJson());
+    await _box.flush();
   }
 
   Future<void> mergeRemoteTodos(List<TodoModel> remoteTodos) async {
